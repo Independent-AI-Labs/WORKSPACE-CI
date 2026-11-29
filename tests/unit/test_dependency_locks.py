@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from packaging.markers import InvalidMarker
 
 from ci import dependency_policy
 from ci.dependency_locks import (
@@ -12,6 +13,7 @@ from ci.dependency_locks import (
     validate_uv_lock_bytes,
 )
 from ci.dependency_policy import main
+from ci.marker_normalize import canonical_marker
 
 
 def test_validate_passes_descriptor_bytes_to_parsers(
@@ -401,3 +403,56 @@ def test_workspace_requires_an_exact_selected_package_name(
     )
     output = capsys.readouterr().out
     assert "DV-NPM-005 package.json:/dependencies/@scope~1missing" in output
+
+
+def test_empty_marker() -> None:
+    assert canonical_marker("") == ""
+
+
+def test_quote_styles_match() -> None:
+    assert canonical_marker("sys_platform == 'linux'") == canonical_marker(
+        'sys_platform == "linux"'
+    )
+
+
+def test_flat_and_wrapped_extra_match() -> None:
+    flat = (
+        "platform_machine == 'x86_64' and sys_platform == 'linux' "
+        "and extra == 'torch-rocm'"
+    )
+    wrapped = (
+        "extra == 'torch-rocm' and (platform_machine == 'x86_64' "
+        "and sys_platform == 'linux')"
+    )
+    assert canonical_marker(flat) == canonical_marker(wrapped)
+
+
+def test_conjunction_order_independent() -> None:
+    assert canonical_marker(
+        "sys_platform == 'linux' and platform_machine == 'x86_64'"
+    ) == canonical_marker(
+        "platform_machine == 'x86_64' and sys_platform == 'linux'"
+    )
+
+
+def test_or_distribution_matches() -> None:
+    grouped = (
+        "sys_platform == 'linux' and (platform_machine == 'x86_64' "
+        "or platform_machine == 'aarch64')"
+    )
+    distributed = (
+        "(sys_platform == 'linux' and platform_machine == 'x86_64') "
+        "or (sys_platform == 'linux' and platform_machine == 'aarch64')"
+    )
+    assert canonical_marker(grouped) == canonical_marker(distributed)
+
+
+def test_different_markers_stay_distinct() -> None:
+    assert canonical_marker("sys_platform == 'linux'") != canonical_marker(
+        "sys_platform == 'darwin'"
+    )
+
+
+def test_invalid_marker_raises() -> None:
+    with pytest.raises(InvalidMarker):
+        canonical_marker("not a marker")

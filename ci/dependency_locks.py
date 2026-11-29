@@ -6,9 +6,12 @@ import json
 from collections.abc import Mapping
 
 import tomllib
+from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
+
+from ci.marker_normalize import canonical_marker
 
 _SECTIONS = (
     "dependencies",
@@ -233,6 +236,12 @@ def _metadata_requirements(value: object) -> set[tuple[str, str, str]] | None:
         marker = item.get("marker", "")
         if not isinstance(specifier, str) or not isinstance(marker, str):
             return None
+        try:
+            marker = canonical_marker(marker)
+        except InvalidMarker:
+            # Fail closed: an unparseable lock marker can never match a
+            # declaration, so the comparator reports drift.
+            marker = f"invalid-marker:{marker}"
         requirements.add((str(canonicalize_name(item["name"])), specifier, marker))
     return requirements
 
@@ -250,7 +259,7 @@ def _expected_metadata(
             (
                 str(canonicalize_name(requirement.name)),
                 str(requirement.specifier),
-                marker,
+                canonical_marker(marker),
             )
         )
     return expected

@@ -417,3 +417,93 @@ def test_validate_shipped_catalog_is_clean() -> None:
 
     assert result.returncode == 0
     assert result.stdout == ""
+
+
+def _write_uv_lock_fixture(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        "[project]\n"
+        'name = "example"\n'
+        'version = "1.0"\n'
+        "dependencies = []\n"
+        "[project.optional-dependencies]\n"
+        "rocm = [\"triton==3.1.0; platform_machine == 'x86_64' "
+        "and sys_platform == 'linux'\"]\n"
+    )
+    (tmp_path / "uv.lock").write_text(
+        "version = 1\n"
+        "revision = 3\n"
+        "[[package]]\n"
+        'name = "example"\n'
+        'version = "1.0"\n'
+        "dependencies = []\n"
+        "[package.optional-dependencies]\n"
+        "rocm = [{ name = \"triton\", marker = \"platform_machine == 'x86_64' "
+        "and sys_platform == 'linux'\" }]\n"
+        "[package.metadata]\n"
+        "requires-dist = [\n"
+        "  { name = \"triton\", marker = \"platform_machine == 'x86_64' "
+        "and sys_platform == 'linux' and extra == 'rocm'\", "
+        "specifier = \"==3.1.0\" },\n"
+        "]\n"
+        "provides-extras = [\"rocm\"]\n"
+        "[[package]]\n"
+        'name = "triton"\n'
+        "version = \"3.1.0\"\n"
+    )
+
+
+def test_uv_lock_equivalent_platform_marker_forms_pass(tmp_path: Path) -> None:
+    """uv flattens markers; packaging wraps them. Both must compare equal."""
+    _write_uv_lock_fixture(tmp_path)
+    result = run_checker(
+        "validate",
+        "--consumer-root",
+        str(tmp_path),
+        "--uv-lock",
+        "pyproject.toml",
+        "uv.lock",
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_uv_lock_different_platform_marker_fails(tmp_path: Path) -> None:
+    _write_uv_lock_fixture(tmp_path)
+    lock = tmp_path / "uv.lock"
+    lock.write_text(
+        lock.read_text().replace(
+            "sys_platform == 'linux'", "sys_platform == 'darwin'"
+        )
+    )
+    result = run_checker(
+        "validate",
+        "--consumer-root",
+        str(tmp_path),
+        "--uv-lock",
+        "pyproject.toml",
+        "uv.lock",
+    )
+    assert result.returncode == 1
+    assert "DV-UVL-008" in result.stdout
+
+
+def test_uv_lock_unparseable_marker_fails(tmp_path: Path) -> None:
+    _write_uv_lock_fixture(tmp_path)
+    lock = tmp_path / "uv.lock"
+    lock.write_text(
+        lock.read_text().replace(
+            "platform_machine == 'x86_64' and sys_platform == 'linux' "
+            "and extra == 'rocm'",
+            "not a marker",
+        )
+    )
+    result = run_checker(
+        "validate",
+        "--consumer-root",
+        str(tmp_path),
+        "--uv-lock",
+        "pyproject.toml",
+        "uv.lock",
+    )
+    assert result.returncode == 1
+    assert "DV-UVL-008" in result.stdout

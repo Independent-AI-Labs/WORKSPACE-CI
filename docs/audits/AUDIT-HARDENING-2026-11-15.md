@@ -161,7 +161,9 @@ the guest test, so the test validates the host deployment, not the source.
 - CI-01: clean fixture reaches the fake Ansible; dirty tracked, untracked and
   staged trees are refused before execution.
 - CI-01-BOOTSTRAP: OPEN. Committed content still executes without an
-  `origin/main` binding. This needs an operator root launcher.
+  `origin/main` binding. Design is now written:
+  [SPEC-DEPLOY-BOOTSTRAP](../specifications/SPEC-DEPLOY-BOOTSTRAP.md)
+  (proposed, not implemented; operator-approved for design only 2026-11-28).
 - CI-02: `lock-repo` uses the sealed artifact.
 - CI-03: a failing `chattr` fails closed.
 - CI-04: the CI source claims execute in QEMU.
@@ -205,7 +207,12 @@ reproduced earlier in a guest, as recorded above.
 ## Open items
 
 - CI-01-BOOTSTRAP: bind committed content to `origin/main`, or deploy from an
-  operator-run root launcher. This is the remaining CRITICAL gap.
+  operator-run root launcher. This is the remaining CRITICAL gap. Design and
+  gates B1..B10 are specified in
+  [SPEC-DEPLOY-BOOTSTRAP](../specifications/SPEC-DEPLOY-BOOTSTRAP.md); the
+  launcher itself is not implemented. B3 (stage/hash/exec the copy) is the gate
+  that distinguishes the design from the existing mitigation; without it the
+  launcher adds false confidence.
 - E2E-4: build the full guest `deploy-ci` plus hook-installation scenario.
 - Review `ci/*.py` checkers and `scripts/install-system-deps`.
 - Review exemption manifest resolution and `config/required_hooks.yaml`.
