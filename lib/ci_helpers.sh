@@ -112,3 +112,31 @@ ci_uv_run() {
     fi
     "$_uv" run --project "$_root" --no-sync python "$@"
 }
+
+# ci_cargo_bin: resolve cargo from exactly one source: the CI installation
+# boot dir. The git guard strips PATH from the child environment, so a hook
+# runs with the system default and `command -v cargo` can never succeed there.
+# Same single-source rule as ci_uv_bin. Hard error when absent.
+ci_cargo_bin() {
+    local _lib_phys
+    _lib_phys="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+    local _inst_cargo="${_lib_phys}/../$(ci_boot_name)/bin/cargo"
+    if [[ ! -x "$_inst_cargo" ]]; then
+        echo "ERROR: cargo not found at $_inst_cargo; run: make install-boot-tools (in the CI installation)" >&2
+        return 1
+    fi
+    echo "$_inst_cargo"
+}
+
+# ci_cargo_run [args...]: run the CI cargo with the toolchain environment it
+# needs. cargo discovers rustc, rustfmt and clippy through PATH, so the boot
+# bin is prefixed for this child only, and RUSTUP_HOME names the same
+# installation. The caller's PATH is never mutated.
+ci_cargo_run() {
+    local _cargo _lib_phys _boot _rust
+    _cargo="$(ci_cargo_bin)" || return 1
+    _lib_phys="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+    _boot="$(dirname "$_cargo")"
+    _rust="${_lib_phys}/../$(ci_boot_name)/rust"
+    RUSTUP_HOME="$_rust" PATH="${_boot}:$PATH" "$_cargo" "$@"
+}

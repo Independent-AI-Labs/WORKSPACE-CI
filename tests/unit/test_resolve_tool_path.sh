@@ -104,6 +104,33 @@ test_resolve_cloudflared_script_walks_up() {
     return 0
 }
 
+test_cargo_bin_ignores_path() {
+    _setup_tmpdir
+    local _fake="$TEST_TMP/fakebin"
+    mkdir -p "$_fake"
+    printf '#!/bin/sh\necho fake-cargo\n' > "$_fake/cargo"
+    chmod +x "$_fake/cargo"
+    _source_lib
+    local _resolved
+    _resolved="$(PATH="$_fake:/bin:/usr/bin" ci_cargo_bin)"
+    _teardown_tmpdir
+    if [[ "$_resolved" == "$_fake/cargo" ]]; then
+        echo "  resolver must not consult PATH; got the planted fake"
+        return 1
+    fi
+    [[ "$_resolved" == *"/.boot-linux/bin/cargo" && -x "$_resolved" ]]
+}
+
+test_cargo_run_works_with_stripped_path() {
+    # The git guard strips PATH, so a hook runs with /bin:/usr/bin only.
+    # cargo must still resolve, and still discover clippy/rustfmt via the
+    # boot bin prefixed for the child.
+    _source_lib
+    local _out
+    _out="$(PATH=/bin:/usr/bin ci_cargo_run --version)" || return 1
+    [[ "$_out" == cargo* ]]
+}
+
 echo ""
 echo "=== resolve tool path tests ==="
 
@@ -114,7 +141,9 @@ for t in test_resolve_tool_path_walks_up \
          test_resolve_boot_path_inherits_owned_project_boot \
          test_resolve_boot_path_rejects_symlink_escape \
          test_resolve_cloudflared_honors_env \
-         test_resolve_cloudflared_script_walks_up; do
+         test_resolve_cloudflared_script_walks_up \
+         test_cargo_bin_ignores_path \
+         test_cargo_run_works_with_stripped_path; do
     _TESTS_RUN=$((_TESTS_RUN + 1))
     _rc=0
     "$t" > "$_RESOLVE_OUT" 2>"$_RESOLVE_ERR" || _rc=$?

@@ -9,13 +9,9 @@
 
 # ci_check_cargo_fmt: verify rustfmt formatting across the workspace.
 ci_check_cargo_fmt() {
-    local root cargo_bin
+    local root
     root="$(git rev-parse --show-toplevel)" || return 1
-    if ! cargo_bin="$(command -v cargo)"; then
-        ci_fail "cargo is required but not on PATH"
-        return 1
-    fi
-    if ! (cd "$root" && "$cargo_bin" fmt --all -- --check); then
+    if ! (cd "$root" && ci_cargo_run fmt --all -- --check); then
         ci_fail "cargo fmt found unformatted files"
         return 1
     fi
@@ -24,13 +20,9 @@ ci_check_cargo_fmt() {
 
 # ci_check_cargo_clippy: run clippy for all targets with warnings denied.
 ci_check_cargo_clippy() {
-    local root cargo_bin
+    local root
     root="$(git rev-parse --show-toplevel)" || return 1
-    if ! cargo_bin="$(command -v cargo)"; then
-        ci_fail "cargo is required but not on PATH"
-        return 1
-    fi
-    if ! (cd "$root" && "$cargo_bin" clippy --workspace --all-targets --all-features -- -D warnings); then
+    if ! (cd "$root" && ci_cargo_run clippy --workspace --all-targets --all-features -- -D warnings); then
         ci_fail "cargo clippy reported findings"
         return 1
     fi
@@ -61,25 +53,21 @@ _ci_cargo_deny_config() {
 # run the offline dependency-policy check (advisories only when the repository
 # declares no deny.toml).
 ci_check_cargo_deny() {
-    local root cargo_bin refresh config
+    local root refresh config
     root="$(git rev-parse --show-toplevel)" || return 1
-    if ! cargo_bin="$(command -v cargo)"; then
-        ci_fail "cargo is required but not on PATH"
-        return 1
-    fi
     refresh="$CI_PROJECT_ROOT/scripts/refresh-advisory-db"
     if [[ -x "$refresh" ]]; then
         "$refresh" --if-stale \
             || ci_warn "advisory database refresh unavailable; using the cached database"
     fi
     if config="$(_ci_cargo_deny_config "$root")"; then
-        if ! (cd "$root" && "$cargo_bin" deny --offline --no-default-features check); then
+        if ! (cd "$root" && ci_cargo_run deny --offline --no-default-features check); then
             ci_fail "cargo deny check failed"
             return 1
         fi
     else
         ci_warn "no deny.toml found under $root; checking advisories only"
-        if ! (cd "$root" && "$cargo_bin" deny --offline --no-default-features check advisories); then
+        if ! (cd "$root" && ci_cargo_run deny --offline --no-default-features check advisories); then
             ci_fail "cargo deny advisories check failed"
             return 1
         fi
