@@ -68,7 +68,7 @@ They did not reproduce publication under a different pathname and execute the
 resulting interpreter, imports, generated entrypoints, and protected hook
 commands.
 
-### 3.3 Symlink checks were structural, not functional
+### 3.3 Symlink checks were structural only
 
 Tracked symlinks were rejected and generated symlinks were excluded from
 immutable-inode checks, but deployment did not reject dangling generated links

@@ -55,14 +55,13 @@ Cross-references: `AUDIT-SEALED-BINARY-MIGRATION-2026-10-12.md`,
 ### Initial mitigation 2026-11-20
 
 Implemented:
-- `scripts/run-deploy-ci` refuses a source root that is not a real directory,
-  is not a Git worktree, or has any tracked/untracked/staged changes. The
+- `scripts/run-deploy-ci` requires a real directory and a Git worktree as
+  the source root, and refuses any tracked/untracked/staged changes. The
   refusal runs before the ansible playbook or any source script is executed.
 - `Makefile` uses the sealed
   `/opt/workspace-ci/.boot-linux/bin/ansible-playbook`, never a checkout
   `.boot-linux` symlink.
-- `make lock-repo` uses the sealed `/opt/workspace-ci/scripts/lock-repo`, not
-  the checkout copy.
+- `make lock-repo` uses the sealed `/opt/workspace-ci/scripts/lock-repo`.
 - Tests added/updated: `tests/unit/test_run_deploy_ci.sh` covers the clean
   happy path, failure handling, interruption, and dirty-worktree refusal.
 
@@ -97,7 +96,7 @@ Proposed trust anchor:
 The first such launcher must be reviewed and installed by the operator from a
 known-good copy. Later versions can ship inside the sealed CI artifact.
 
-This is documented, not implemented. It needs operator approval and a QEMU
+This is documented only. It needs operator approval and a QEMU
 test that proves dirty-tree and hash-mismatch refusal before execution.
 
 ### HIGH
@@ -127,7 +126,7 @@ test that proves dirty-tree and hash-mismatch refusal before execution.
   caller's working directory.
 - Registered entries render from the sealed registry. Custom entries remain verbatim,
   with validation.
-- The generated hook re-execs as the repository owner, not root, which limits impact.
+- The generated hook re-execs as the repository owner, which limits impact.
 - Fix direction: pin the config path to the sealed artifact, or validate the consumer
   config against the reviewed tree before root generation. Confirm whether any custom
   entry can execute during generation.
@@ -137,8 +136,8 @@ test that proves dirty-tree and hash-mismatch refusal before execution.
 - `lib/checks.sh:10-15` unsets overrides when the check library loads, and the generated
   hook unsets them before sourcing.
 - Other entry points that source `ci.sh` directly may still honor an agent-set override.
-- Fix direction: audit every entry point. Unset overrides at the trust boundary, not only
-  in `checks.sh`. Add a test that exercises each entry point with a hostile override.
+- Fix direction: audit every entry point. Unset overrides at every trust
+  boundary. Add a test that exercises each entry point with a hostile override.
 
 ### LOW / HYGIENE
 
@@ -150,20 +149,20 @@ test that proves dirty-tree and hash-mismatch refusal before execution.
 **E2E-4: No guest coverage of CI source, `deploy-ci`, or hook installation.** Same as CI-04.
 
 **E2E-5: Guest mounts the host sealed artifact.** CI changes on the host are invisible to
-the guest test, so the test validates the host deployment, not the source.
+the guest test, so the test validates the host deployment only.
 
 ## Per-claim verification 2026-11-23
 
 `tests/qemu/audit_ci_claims.sh` runs in a disposable QEMU guest.
 
 - 20 claims, 0 fail. Two claims remain explicitly OPEN and are reported as
-  such, not as passes.
+  such.
 - CI-01: clean fixture reaches the fake Ansible; dirty tracked, untracked and
   staged trees are refused before execution.
 - CI-01-BOOTSTRAP: OPEN. Committed content still executes without an
   `origin/main` binding. Design is now written:
   [SPEC-DEPLOY-BOOTSTRAP](../specifications/SPEC-DEPLOY-BOOTSTRAP.md)
-  (proposed, not implemented; operator-approved for design only 2026-11-28).
+  (proposed; operator-approved for design only 2026-11-28).
 - CI-02: `lock-repo` uses the sealed artifact.
 - CI-03: a failing `chattr` fails closed.
 - CI-04: the CI source claims execute in QEMU.
@@ -174,7 +173,7 @@ the guest test, so the test validates the host deployment, not the source.
   overrides; the generated hook uses the sealed CI library.
 - E2E-4: OPEN. Full guest `deploy-ci` plus hook installation still needs a
   dedicated integration scenario.
-- E2E-5: guest tests check out the source, not only the sealed artifact.
+- E2E-5: guest tests check out the source alongside the sealed artifact.
 - CI-07: deployment requirements include dirty exclusion; no stale checkout
   Ansible path remains outside this historical audit.
 

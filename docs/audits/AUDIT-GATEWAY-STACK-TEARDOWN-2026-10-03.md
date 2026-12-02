@@ -23,9 +23,8 @@ the event from host and agent evidence:
 The first pass of this audit (written before remediation) concluded
 the cause was external and unattributed. That conclusion was wrong:
 it relied on the modification time of a command's output file, which
-is the time the file was last written (command completion), not the
-time the command started. The corrected finding and the fixes are
-below.
+records the last write (command completion). The command start time is
+a separate event. The corrected finding and the fixes are below.
 
 This document lives in WORKSPACE-CI because the guard, hook, and
 observability layers around the failover are WORKSPACE-CI surfaces;
@@ -161,8 +160,8 @@ gw-vector
 make: *** [Makefile:258: ch-migrate-status] Terminated
 ```
 
-podman-compose is creating/removing project containers, not merely
-reading migration state.
+podman-compose creates and removes project containers while reading
+migration state.
 
 ### E-3 The migrate service declares a dependency
 
@@ -209,7 +208,7 @@ The foreground `up` process exited on its own with status 0; systemd
 then deactivated the unit and ran `ExecStop`. A status-0 exit is why
 neither `Restart=on-failure` nor an `OnFailure` unit would fire.
 
-### E-6 Containers were removed, not stopped
+### E-6 Containers were removed outright
 
 ```
 Oct 03 13:14:19 gateway-compose[291279]: Error: no container with name or ID "gw-apisix" found: no such container
@@ -272,8 +271,7 @@ E-5).
 - The unit did not crash and was not stopped by systemd: its main
   process exited 0 once its child container vanished (E-5).
 - The absence of a `Stopping` line is expected for a `Type=simple`
-  unit whose main process exits on its own; it is not evidence of a
-  missing log.
+  unit whose main process exits on its own. The log is complete.
 - The concurrent sibling sessions are timing coincidence (E-12).
 
 This corrects the initial audit, which had exonerated
@@ -338,7 +336,7 @@ make gw-verify             # APISIX/etcd/ClickHouse/Grafana/Prometheus UP; sanit
 
 ## Open Items
 
-- [x] Correct the root cause (agent `make ch-migrate-status`, not an external teardown).
+- [x] Correct the root cause (agent `make ch-migrate-status`).
 - [x] Fix `migrate-*` to use `--no-deps`.
 - [x] Fix the cold-start probe guard and `make gw-start` abort.
 - [x] Keep restart ownership single (the unit stays `Restart=no`).

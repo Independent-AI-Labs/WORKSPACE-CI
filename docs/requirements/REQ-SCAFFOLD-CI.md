@@ -93,7 +93,7 @@ filesystem offset.
 | Relative CI offset (`REL_CI`) | The single computed path constant: the relative path from the consumer's directory to `CI_ROOT` (e.g. `../CI`, `../../CI`). Computed by `realpath --relative-to`. Substituted into every generated file. |
 | Mandatory hook | A hook in `required_hooks.yaml` with `mandatory: true`. The generator auto-inserts missing mandatory hooks (per the profile's declared tier) at the end of their stage list. |
 | Safety hook | A hook with `safety: true`: installed even at `poc` tier. |
-| Applicable hook | A hook whose `applicable_to` list intersects the profile's `languages` list. The generator validates non-applicable hooks (warning, not failure). |
+| Applicable hook | A hook whose `applicable_to` list intersects the profile's `languages` list. The generator validates non-applicable hooks (warning). |
 | Auto-insertion | Generator behaviour: append a missing mandatory hook to the end of its stage list with a printed notice. Never reorders user-listed hooks. |
 | Override | Per-hook-entry substitution declared in the profile's `overrides:` block. Limited to `entry`, `files`, `exclude`, `always_run`, `pass_filenames`. |
 | Maintenance mode | `--emit-template` flag: regenerates `templates/ci-profile.template.yaml` from `required_hooks.yaml` and exits. Bypasses all consumer-side generation. |
@@ -223,7 +223,7 @@ root-owned and immutable; there is no user-owned hook installation path).
 | FR-SC-7.5 | The `clean-precommit` target MUST call `bash $(CI_DIR)/scripts/cleanup-precommit`. |
 | FR-SC-7.6 | The generator MUST NOT generate `moon.yml` (per SPEC §1.3: out of scope). |
 | FR-SC-7.7 | The generated `Makefile` MUST include a `help` target that greps `## ` annotations and prints them, mirroring CI's own Makefile. |
-| FR-SC-7.8 | The generator MUST NOT generate language-specific recipes (no `cargo build`, no `pytest`, no `npm test`). The consumer fills the vacuous targets themselves; the generator's purpose is structural compliance, not stack-specific defaults. |
+| FR-SC-7.8 | The generator MUST NOT generate language-specific recipes (no `cargo build`, no `pytest`, no `npm test`). The consumer fills the vacuous targets themselves; the generator's purpose is structural compliance. |
 | FR-SC-7.9 | Hook installation MUST be root-only. The generated `Makefile`'s `install`, `install-ci`, and `sync` targets MUST NOT depend on `install-hooks`. `reinstall-hooks` MUST refuse non-root invocation with exit 1 and a diagnostic directing the operator to `sudo make install-hooks`; hooks are only ever installed root-owned and immutable. There is no user-owned hook installation path. |
 | FR-SC-7.10 | `reinstall-hooks` MUST be idempotent and healing: every run regenerates hooks from the sealed artifact, replaces any hook whose content, owner, mode, or immutability differs, removes the immutable flag before replacement, restores root ownership mode `0755` and the immutable flag, and verifies the result. A failed generation leaves existing hooks untouched and fails non-zero. |
 
@@ -236,7 +236,7 @@ root-owned and immutable; there is no user-owned hook installation path).
 | FR-SC-8.1 | The generator MUST copy the following six per-project-overridable config files from `CI/config/` into `<consumer>/config/`: `coverage_thresholds.yaml`, `file_length_limits.yaml`, `dead_code.yaml`, `dependency_excludes.yaml`, `duplicate_dependency_excludes.yaml`, `markdown_docs.yaml`. |
 | FR-SC-8.2 | The generator's copy set MUST be exactly the six per-project files in FR-SC-8.1. Workspace policy (`banned_words.yaml`, `banned_words_exceptions_v5.yaml`, `*_schema.yaml`, `blocked_commit_patterns.yaml`, `required_hooks.yaml`, `silent_swallow_patterns.yaml`, `sensitive_files.yaml`, `boot_layout.yaml`) MUST remain in the CI tree and be consumed from there. |
 | FR-SC-8.3 | For `coverage_thresholds.yaml`, the generator MUST post-process the copied file by substituting `source_path: ci` for `source_path: <project-name>` (the profile's `project` field). Without this, the coverage checker would scan CI's own source tree from the consumer's project, producing nonsense metrics. |
-| FR-SC-8.3a | The copied `coverage_thresholds.yaml` is a starting point, not a working policy: it carries CI's Python `unit`/`integration` runner. The consumer MUST replace the suites with the runners, source paths, and thresholds that describe its own stack until the file satisfies REQ-COVERAGE-GATE (coverage enabled only on coverage-capable runners; every other suite declared `coverage: false`). The generator MUST NOT emit a suite that claims coverage on a non-measuring runner. |
+| FR-SC-8.3a | The copied `coverage_thresholds.yaml` is a starting point: it carries CI's Python `unit`/`integration` runner. The consumer MUST replace the suites with the runners, source paths, and thresholds that describe its own stack until the file satisfies REQ-COVERAGE-GATE (coverage enabled only on coverage-capable runners; every other suite declared `coverage: false`). The generator MUST NOT emit a suite that claims coverage on a non-measuring runner. |
 | FR-SC-8.4 | For `dead_code.yaml`, the generator MUST post-process the copied file by substituting `scan_paths: [ci]` for `scan_paths: [<language-default-dir>]` based on the profile's `languages`. For `rust`, default is `[src]`. For `python`, default is `[]` (no scan paths; the consumer fills them). For `node`, default is `[]`. For `any` (only or in combination with others), default is `[]`. |
 | FR-SC-8.5 | When a destination file does not exist, the generator MUST copy without prompting. |
 | FR-SC-8.6 | When a destination file exists AND its contents match the canonical CI default (modulo the FR-SC-8.3 / FR-SC-8.4 substitution), the generator MUST copy (effectively a no-op refresh). |
@@ -342,7 +342,7 @@ root-owned and immutable; there is no user-owned hook installation path).
 | ID | Requirement |
 |----|-------------|
 | NFR-SC-13 | The generator MUST NOT make network calls. No `curl`, no `wget`, no DNS resolution. |
-| NFR-SC-14 | The generator MUST NOT execute any code from the profile YAML (the profile is data, not code). The awk parser is a pure tokeniser; no `eval` on YAML contents. |
+| NFR-SC-14 | The generator MUST NOT execute any code from the profile YAML (the profile is data). The awk parser is a pure tokeniser; no `eval` on YAML contents. |
 | NFR-SC-15 | The generated `.pre-commit-config.yaml::entry:` strings are constructed ONLY from values present in `required_hooks.yaml` or the user-supplied `overrides` block (which is audited via PR review of `ci-profile.yaml`). The generator MUST NOT inject any external content into `entry:` values. |
 | NFR-SC-16 | If the consumer directory contains a symlink pointing outside the consumer's own subtree, the generator MUST refuse to follow it for the purpose of writing files (writing via `mv` from `mktemp` is safe by construction, but the generator MUST NOT resolve symlinks in the destination path before writing). |
 
@@ -421,7 +421,7 @@ The feature is accepted when ALL of the following hold:
 8. `--emit-template` atomicity during release freezes? SPEC: always
    writes; diff reviewed at PR.
 9. Interaction with workspace-guard SUID binary? SPEC: orthogonal;
-   `scaffold-ci --force` is a script flag, not a git flag.
+   `scaffold-ci --force` is a script flag.
 10. Total opt-out (no checks at all)? SPEC: `tier: vendored`.
 
 ---

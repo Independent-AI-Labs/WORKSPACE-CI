@@ -19,8 +19,7 @@ receive an advisory warning.
 2. The gate is a protected, mandatory pre-push hook registered in
    `config/required_hooks.yaml`. Because `check-required-hooks-present` verifies
    every required hook is wired, every consumer repository carries the coverage
-   hook; the "every project" guarantee is the registry plus that self-check,
-   not a cross-repository aggregate run.
+   hook; the "every project" guarantee is the registry plus that self-check.
 
 3. Measurement is real. A suite that declares coverage enabled MUST run through
    a coverage-capable runner adapter that receives the suite's threshold and

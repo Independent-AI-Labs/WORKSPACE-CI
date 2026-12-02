@@ -1326,6 +1326,20 @@ rules:
     pattern: (gitleaks\s*[:;=_-]\s*ignor\w*|\.gitleaksignore\b)
     reason: gitleaks ignore directive / .gitleaksignore file forbidden. Fix the finding instead.
     category: linter-suppression
+  - id: comma-not-contrast
+    mode: raw-regex
+    case: fold
+    pattern: (?:,|;)\s*not\b
+    reason: Negative contrast forbidden. State the qualities directly.
+    category: ai-slop
+    scope: docs
+  - id: this-is-not
+    mode: raw-regex
+    case: fold
+    pattern: \b(?:this|that|it|these|those|there)\s+(?:is|are|was|were)\s+not\b|\b(?:this|that|it|these|those|there)\s+(?:isn't|aren't|wasn't|weren't)\b|\b(?:it|that|this|there)'s\s+not\b
+    reason: Negative definition forbidden. State what the item is.
+    category: ai-slop
+    scope: docs
 directory_rules:
   tests:
   - id: tests-reason-not-implemented-yet

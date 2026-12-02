@@ -116,8 +116,8 @@ Decisions taken by the operator this session:
    `.real` suffix, and the `.original` suffix are removed. The dpkg-divert
    target for package upgrades uses a `pkg/` subdirectory of the same sealed
    tree (`/usr/lib/workspace-guard/sealed/pkg/<basename>`), so role is
-   distinguished by directory, not by a filename suffix, and `.distrib`
-   disappears. The sealed tree is `0700 root:root`.
+   distinguished by directory and `.distrib` disappears. The sealed tree
+   is `0700 root:root`.
 2. **All repositories.** The migration covers WORKSPACE-CI, WORKSPACE-GUARD,
    WORKSPACE-VM (root), WORKSPACE-GATEWAY, and RUST-ZK-PORTAL.
 3. **No automation for history rewriting.** `scripts/rewrite-history` is

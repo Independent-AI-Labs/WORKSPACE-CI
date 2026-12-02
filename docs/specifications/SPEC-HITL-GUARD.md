@@ -127,11 +127,10 @@ execve("/bin/bash", ["bash", "-c", quoted_command], caller_environment)
 ```
 
 `/bin/bash` is the existing shell guard. Its sealed backing shell is
-`/usr/lib/workspace-guard/sealed/bash` (root-owned, mode `0700`), not a
-checkout-visible path. It scans the full
-quoted command with its existing policy. If accepted, the real shell parses the
-quoted words and invokes `/usr/bin/sudo`, which is the existing sudo guard, not
-`/usr/bin/sudo.real`. Because `escalate` set all UIDs to root before the Bash
+`/usr/lib/workspace-guard/sealed/bash` (root-owned, mode `0700`). It scans
+the full quoted command with its existing policy. If accepted, the real
+shell parses the quoted words and invokes `/usr/bin/sudo`, which is the
+existing sudo guard. Because `escalate` set all UIDs to root before the Bash
 exec, the sudo guard applies its existing root behavior and all existing argument
 checks.
 

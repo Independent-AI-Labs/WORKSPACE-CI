@@ -96,7 +96,7 @@ Those semantics have one implementation, shared with REQ-INLINE-CODE.
    WORKSPACE-GUARD shared decode engine.
 2. Decode depth MUST be declared and bounded. An ordinary text file MUST
    NOT be decoded as unlimited nested encodings.
-3. Required views MUST be computed once per file, not once per rule.
+3. Required views MUST be computed once per file.
 4. Matching MUST preserve original line and column reporting.
 5. The checker SHALL be a static analyzer.
 

@@ -44,8 +44,7 @@ once, in the guard.
 
 The checker's policy table is authored for whole-file scanning. The shell
 guard's runtime table includes command-position and pipe-context anchors that
-are correct only against a single command string, not against a whole source
-file.
+are correct only against a single command string.
 
 ## 3. Policy Shape
 

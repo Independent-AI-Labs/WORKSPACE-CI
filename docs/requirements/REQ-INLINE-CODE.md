@@ -113,7 +113,7 @@ supplies file paths and detected languages and does not evaluate patterns.
    xz, and bzip2 compression, for single-member archives, and for UTF-16
    text.
 3. Decode depth MUST be declared and finite for every file.
-4. Required views MUST be computed once per file, not once per rule.
+4. Required views MUST be computed once per file.
 5. Whole-file matching MUST preserve original line and column reporting.
 6. The checker SHALL be a static analyzer.
 7. The guard engine MUST compute the declared views and preserve the original
@@ -121,8 +121,7 @@ supplies file paths and detected languages and does not evaluate patterns.
 
 ## 7. Allowed Constructs
 
-1. Policy MUST declare allowed constructs per detected language or format, not
-   per file path.
+1. Policy MUST declare allowed constructs per detected language or format.
 2. Each allowed-construct entry MUST declare a stable identity, the language
    or format selector that activates it, the permitted level, the reason it is
    allowed, and exactly one selector: the opening and closing syntax (region
@@ -210,7 +209,7 @@ supplies file paths and detected languages and does not evaluate patterns.
 ## 13. Diagnostics And Receipts
 
 1. Diagnostics MUST be stable, ordered, repository-relative, and fail closed.
-2. A file that cannot be safely inspected is an error, not an omitted result.
+2. A file that cannot be safely inspected is an error.
 3. Resolved exemptions MUST be emitted as a generated receipt and drift-checked
    against the committed artifact, following REQ-BANNED-PATTERN-MATCHING
    section 19.
@@ -219,8 +218,7 @@ supplies file paths and detected languages and does not evaluate patterns.
 
 1. File content MUST be read once.
 2. Required views MUST be computed once.
-3. The checker MUST dispatch one scanner process per batch, not one per file,
-   rule, or line.
+3. The checker MUST dispatch one scanner process per batch.
 4. Time and memory limits SHALL preserve detection results. The checker MUST
    process the full batch to completion or fail with a specific diagnostic.
 

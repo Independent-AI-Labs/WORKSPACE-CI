@@ -226,7 +226,7 @@ hooks:
     - block-coauthored-history
 
 # Optional explicit overrides for individual hook entries.
-# Use sparingly: prefer trimming the template, not rewriting entries.
+# Use sparingly: prefer trimming the template.
 # The override ONLY changes the listed fields; the rest of the hook's
 # metadata is preserved from required_hooks.yaml.
 overrides:
@@ -307,8 +307,7 @@ consumer does not want are removed; a hook whose `applicable_to` does not
 intersect `languages` is rejected at validation time (§4.6).
 
 The template is a CONSUMER starting point. The generator does not require
-the consumer profile to match the template; the template is documentation,
-not a runtime input.
+the consumer profile to match the template; the template is documentation.
 
 ---
 
@@ -332,8 +331,8 @@ Validate presence of: `version`, `project`, `languages`, `tier`, `hooks`
 (unless `tier: vendored`, in which case `hooks` is forbidden: its
 presence is a validation failure, signalling the profile author may have
 intended `strict`). Fail on first missing field with a list of all
-missing fields in the diagnostic (collect-then-fail, not fail-on-first,
-for a better developer experience).
+missing fields in the diagnostic (collect-then-fail for a better developer
+experience).
 
 ### 4.3 Phase C: Field Value Validation
 
@@ -346,9 +345,9 @@ for a better developer experience).
   plus limited punctuation: never whitespace, never shell metacharacters).
 - Stage keys under `hooks` MUST ⊆ {pre-commit, commit-msg, pre-push}.
   Anything else is a validation failure.
-- Each entry in a stage list MUST be a string (not number, not list).
+- Each entry in a stage list MUST be a string.
 - `overrides` keys MUST be hook IDs present in the profile's own `hooks`
-  block. Overriding a hook that is not declared in `hooks` is a failure
+  block. Overriding a hook absent from `hooks` is a failure
   (don't override what you don't enable).
 - Override field names MUST ⊆ {entry, files, exclude, always_run,
   pass_filenames}. Other fields are rejected.
@@ -557,7 +556,7 @@ no inline command string is executed from the registry.
 
 Native hook rendering is separate from `.pre-commit-config.yaml` entry
 rendering. `scripts/generate-hooks` renders registered shell hooks from
-`config/required_hooks.yaml`, not from the stale entry text. Stage membership,
+`config/required_hooks.yaml`. Stage membership,
 order, name, `pass_filenames`, `always_run`, `files`, `exclude`, `types_or`,
 and `advisory` still come from `.pre-commit-config.yaml`. Custom entries pass
 through verbatim. Shell native hooks invoke the sealed runner. The native hook
@@ -889,7 +888,7 @@ scaffold-ci --emit-template
    `languages`, `tier`, `hooks:`) per §3.5. `languages` is the union of
    all hooks' `applicable_to` tags.
 4. Each hook listed as a bare string (`- <id>`), no inline metadata. The
-   template is a starting point, not a runtime config.
+   template is a starting point.
 5. Include a footer comment block enumerating the totals:
    ```
    # Total hooks: <N> (pre-commit=<A>, commit-msg=<B>, pre-push=<C>)
@@ -935,7 +934,7 @@ All three render the generated content in-memory (via the same
 functions used by the apply path) and compare against on-disk state.
 State detection strips the volatile `# AUTO-GENERATED` timestamp line
 before comparing, so a file that matches the template modulo the
-timestamp is reported as `IN_SYNC`, not `CUSTOMIZED`.
+timestamp is reported as `IN_SYNC`.
 
 The `--json` output is emitted on stdout; all warnings (auto-insert
 notices, applicability hints) are printed to stderr so they do not
@@ -1182,12 +1181,12 @@ and assert filesystem state:
   - `<temp>/Makefile` exists, contains all 10 contract targets
     (`grep` for each target name).
   - `<temp>/config/coverage_thresholds.yaml` exists and has
-    `source_path: <project-name>` (substituted, not `ci`).
+    `source_path: <project-name>` (substituted).
   - `<temp>/quality_exceptions.yaml` exists and contains
     `project: <project-name>`.
   - `<temp>/ci-profile.yaml` UNCHANGED by the run (the script never
-    mutates the profile file: only the staged-down to auto-inserted
-    hooks is captured in runtime state, not on disk).
+    mutates the profile file: the staged-down to auto-inserted
+    hooks is captured in runtime state only).
 - **`scaffold_dry_run`**: same setup, with `--dry-run`; assert NO file
   was created in `<temp>` and stdout contains the header block for each
   intended file.
@@ -1207,7 +1206,7 @@ and assert filesystem state:
 
 After implementation, the new `scaffold-ci` script itself must be
 registered in `required_hooks.yaml`'s compliance check? NO --
-`scaffold-ci` is a Makefile target, not a git hook. It does not appear
+`scaffold-ci` is a Makefile target. It does not appear
 in `.pre-commit-config.yaml` and is not validated by
 `check_required_hooks_present`. Its manifest entry IS validated
 (optionally) by a future stricter manifest checker: currently
@@ -1333,14 +1332,14 @@ does not check individual entries.
    WITHOUT root and without `sudo`. It writes user-owned files into the
    consumer directory. The workspace guard blocks `--no-verify`,
    `--force`, etc. at the syscall layer; `scaffold-ci`'s `--force` is a
-   flag on the script itself, not on `git`. The two never conflict.
+   flag on the script itself. The two never conflict.
 
 10. **What if a consumer wants NO checks at all?** SPEC: use
     `tier: vendored` in `ci-profile.yaml`. The generator exits 0 and
     writes nothing. The consumer's `sudo make install-hooks` will then
     find no `.pre-commit-config.yaml` and `generate-hooks` already handles
-    that case (it emits no hooks). For partial opt-out (some checks,
-    not all), use `tier: poc`.
+    that case (it emits no hooks). For partial opt-out (some checks),
+    use `tier: poc`.
 
 ---
 

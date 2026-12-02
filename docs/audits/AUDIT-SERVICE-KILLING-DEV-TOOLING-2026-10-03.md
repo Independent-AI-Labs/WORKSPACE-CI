@@ -54,8 +54,8 @@ terminated.
    every dev start.
 
 None of these caused the 2026-10-03 gateway teardown (they target port
-3000, not the gateway's 9080/3030/8123), but each can kill an unrelated
-service and each is currently invisible to the guard.
+3000; the gateway listens on 9080/3030/8123), but each can kill an
+unrelated service and each is currently invisible to the guard.
 
 ## Post-audit update: guard hardening c28269e (2026-10-03)
 
@@ -85,10 +85,10 @@ Effect on this audit's findings:
 | F-4/F-5 destructive compose forms as direct agent commands | already blocked by the existing `podman-command` rule (it matches the `podman` in `podman-compose`, including via an `xargs` launcher) |
 | all four findings inside trusted code | still open - see below |
 
-The landing design is **block + sudo escape**, not the report-only mode
-this audit originally proposed (P-1/P-2). The block choice is stronger
-for the agent command channel; a report-only disposition remains the
-right shape only for patterns that are not yet safe to block.
+The landing design is **block + sudo escape**. This audit originally
+proposed report-only mode (P-1/P-2). The block choice is stronger for the
+agent command channel; a report-only disposition remains the right shape
+only for patterns still unsafe to block.
 
 ### The structural gap is unchanged
 
@@ -104,8 +104,7 @@ See `WORKSPACE-GUARD/docs/AUDIT-DIRECT-SYSTEM-TOOL-GATING-2026-10.md`.
 ## Post-audit update: P-3 static gate decisions (2026-10-04)
 
 P-3 is being implemented as a blocking, non-exemptible protected hook
-named `check-trusted-exec`, not as the report-only check originally
-proposed. The operator decisions:
+named `check-trusted-exec`. The operator decisions:
 
 - It applies to every repository (`applicable_to: [any]`) and is
   installed even at `poc` tier (`safety: true`, `mandatory: true`).
@@ -124,7 +123,7 @@ proposed. The operator decisions:
   encoded forms are covered.
 - Self-reference is handled with the same exact-file classification
   mechanism as the sibling content gates (`policy-definition` plus the
-  checker's fixed definitional set); that is not a repository exemption.
+  checker's fixed definitional set). Repository exemptions play no part.
 
 Contract and specification:
 `docs/requirements/REQ-TRUSTED-EXEC.md`,
@@ -152,7 +151,7 @@ consequences:
   process serving the public site.
 - If `NEXT_DEV_PORT` is set to a port owned by another managed service,
   the start/stop path kills that service instead. The port is selected
-  by environment, not by ownership.
+  by environment alone.
 
 ### F-2 Portal dev runner kills by process pattern and port
 
@@ -173,7 +172,7 @@ from the normal developer workflow.
 `RUST-ZK-PORTAL/res/ansible/dev.yml` runs `fuser -k {{ dev_port }}/tcp`
 at lines 104-109 and 166-171. The task name claims "this port only",
 but "this port" is exactly the unowned predicate: the command kills
-whatever holds the port, not the service it started.
+whatever holds the port.
 
 ### F-4 DATAOPS pre-start cleanup is not project-scoped
 
@@ -188,8 +187,8 @@ ExecStart=... up --remove-orphans
 ExecStop=... down
 ```
 
-The container/pod removals filter on **status only**, not on
-`label=io.podman.compose.project=dataops`, so they remove stopped
+The container/pod removals filter on **status only** and skip the
+`label=io.podman.compose.project=dataops` filter, so they remove stopped
 containers from any project. `network rm -f docker_default` removes a
 shared name globally. The compose project itself is pinned
 (`name: dataops`), so `down`/`--remove-orphans` stay in-project, but
@@ -323,8 +322,7 @@ banned-words check runs. Initial patterns mirror P-2 plus:
 - `ps ... -a ... | xargs ... rm` without a `label=` filter,
 - `compose ... run` without `--no-deps` on the same line.
 
-Output goes to the CI report stream, not to a gate failure, until the
-baseline is clean.
+Output goes to the CI report stream until the baseline is clean.
 
 ### P-4 Ownership-scoped kill helper (consumer fix)
 

@@ -43,7 +43,7 @@ portions of the 2026-08-10 decision record:
   can rerun without using the current artifact.
 
 The no-history and no-restoration decisions remain unchanged. Re-running the
-same normal Ansible clean-install flow is convergence, not rollback.
+same normal Ansible clean-install flow is convergence.
 
 ## Required Evidence
 

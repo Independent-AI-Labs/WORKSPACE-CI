@@ -37,9 +37,9 @@
 
 ---
 
-## 4. The Answer: Enforcement, Not Instruction
+## 4. The Answer: Enforcement
 
-Guardrails must live in **tooling**, not prose. We attack the problem on two fronts:
+Guardrails must live in **tooling**. We attack the problem on two fronts:
 
 ### Code Quality & CI Automation
 - Generated native git hooks from a single config (pre-commit / commit-msg / pre-push)

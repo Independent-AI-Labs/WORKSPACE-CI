@@ -17,7 +17,7 @@ covered by the strict policy schema.
 ## 3. Diagnostics
 
 Diagnostics are stable, ordered, repository-relative, and fail closed. A file
-or module that cannot be safely inspected is an error, not an omitted result.
+or module that cannot be safely inspected is an error.
 
 ## 4. Acceptance
 

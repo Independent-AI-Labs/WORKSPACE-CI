@@ -11,7 +11,7 @@ implementation, triggered by the blanket-exemption removal work
 ### F-1 Exemptions are keyed by raw regex strings (§15.1 violation, baked in)
 
 REQ-BANNED-PATTERN-MATCHING §15.1: "Exemptions MUST reference stable rule
-IDs, not duplicate raw regular expression strings." Every entry in both
+IDs." Every entry in both
 exemption stores (`universal_exceptions` in banned_words.yaml and
 `banned_words_exceptions.yaml`) uses the raw pattern regex as its key.
 No `id:` field exists on any banned rule. Consequences realized during
@@ -32,7 +32,7 @@ this work:
 - 5 universal `protected-system-interpreter` entries with `\\.`
   over-escaped paths matching zero tracked files (§15.11).
 - 38 project entries unanchored (no `^`) or multi-path, absent from the
-  frozen baseline: classified broad, not reviewed (§15.2-15.5).
+  frozen baseline: classified broad and unreviewed (§15.2-15.5).
 - 3 universal entries (config-staging, required_hooks pair, reshaped
   AGENTS.md entry) likewise unbaselined.
 

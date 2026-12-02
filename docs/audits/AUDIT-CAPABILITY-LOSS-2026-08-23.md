@@ -18,7 +18,7 @@ capability-loss commits against the current tree, classified as:
 
 Deletion commits reviewed: `f7422dc` (19 files), `89cd3e1` (11),
 `b4210cf` (4), and the `a37d062`-era partial deletion inside
-`lib/checks_files.sh` (function-level, not file-level).
+`lib/checks_files.sh` (function-level).
 
 ## Findings
 

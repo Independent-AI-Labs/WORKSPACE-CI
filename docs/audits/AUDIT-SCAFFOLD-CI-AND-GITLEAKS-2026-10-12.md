@@ -244,7 +244,7 @@ Operator decisions taken this session:
 | --- | --- | --- |
 | F1/F6 | `lib/scaffold_analyze.sh` | `_scl_append_makefile` now emits the rendered preamble (everything before the first target, minus `.DEFAULT_GOAL`) before the appended blocks, but only when the destination does not already define `CI_DIR`/`SCRIPT_BASH`. |
 | F3 | `lib/scaffold_analyze.sh` | `_scl_makefile_target_diff` ends with an explicit `return 0` and uses `if` instead of a trailing `&&` so a nonzero status cannot leak. |
-| F4 | `scripts/scaffold-ci` | Tracks whether `--profile` was supplied. When it was not and `<consumer>/ci-profile.yaml` is absent, renders `templates/ci-profile.template.yaml` with `project:` set to the consumer directory name, then proceeds. An explicit missing `--profile` still fails fast. `--dry-run` renders into a temp file and writes nothing into the consumer. |
+| F4 | `scripts/scaffold-ci` | Tracks whether `--profile` was supplied. When the flag is missing and `<consumer>/ci-profile.yaml` is absent, renders `templates/ci-profile.template.yaml` with `project:` set to the consumer directory name, then proceeds. An explicit missing `--profile` still fails fast. `--dry-run` renders into a temp file and writes nothing into the consumer. |
 | F5 | `lib/scaffold_lib.sh` | `_scl_gen_template` joins `_tpl_langs` with commas before emitting `languages:`. |
 | F5 | `templates/ci-profile.template.yaml` | Regenerated (`--emit-template`); `languages: [python,rust]`. `--check-template` is green. |
 | F7/F8/F9 | `lib/checks_secrets.sh` | Always writes `[extend]` + `useDefault = true`; validates the repo `.gitleaks.toml` with `ci_validate_exemption_file` (root-owned, regular, non-symlink) and fails closed; rejects a file containing `[extend]`/`[[rules]]`; concatenates the repo allowlist into the generated top-level config instead of pointing at it with `[extend] path`. |
@@ -309,7 +309,7 @@ the rows below.
 | --- | --- | --- | --- | --- |
 | F14 | scaffold | Generated and appended consumer Makefiles referenced the host root-shell escape `/bin/bash.real`, which policy prohibits for repository provisioning | Policy violation | High |
 | F15 | gitleaks | First-pass fix required the repo `.gitleaks.toml` to be root-owned and rejected any `[extend]` table; the already-present WORKSPACE-GUARD config (with `[extend] useDefault = true`) would fail every commit after deploy | Fail-closed regression | Critical |
-| F16 | gitleaks | Trust-boundary model was wrong: a repo-root `.gitleaks.toml` is an ordinary reviewed tracked source file, not a root-owned artifact | Misdiagnosis | High |
+| F16 | gitleaks | Trust-boundary model was wrong: a repo-root `.gitleaks.toml` is an ordinary reviewed tracked source file | Misdiagnosis | High |
 
 ### F14 - consumer Makefiles referenced `/bin/bash.real`
 

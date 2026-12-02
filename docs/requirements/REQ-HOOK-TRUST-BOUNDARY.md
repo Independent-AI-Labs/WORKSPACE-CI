@@ -19,7 +19,7 @@ This contract complements
 [REQ-BANNED-PATTERN-MATCHING](REQ-BANNED-PATTERN-MATCHING.md),
 [REQ-INLINE-CODE](REQ-INLINE-CODE.md), and
 [REQ-SCAFFOLD-CI](REQ-SCAFFOLD-CI.md). It governs how those contracts are
-invoked, not what they match.
+invoked.
 
 ## 2. The Invariant
 
@@ -104,8 +104,8 @@ invoked, not what they match.
    `config/required_hooks.yaml`, and that every manifest entry resolves in
    that tree's `lib/` and `ci/`, MUST be enforced against the deployment
    candidate during candidate validation. The invocation MUST be made by the
-   deployment build script against the candidate, not solely by
-   candidate-controlled Makefile logic. These rules MUST be enforced only by
+   deployment build script against the candidate. Candidate-controlled
+   Makefile logic alone is insufficient. These rules MUST be enforced only by
    the producer gate.
 4. A protected hook MUST treat the WORKSPACE-CI checkout exactly like any
    other consumer: it executes the sealed checker and reads pooled policy from
@@ -115,7 +115,7 @@ invoked, not what they match.
    checker MUST verify the guard scanner at
    `/usr/lib/workspace-guard/inline-scan` before use: a root-owned regular
    file, mode 0755, with no file capabilities, and a root-owned parent chain
-   that is not group or other writable. A missing, incompatible, or
+   without group or other write permission. A missing, incompatible, or
    capability-bearing scanner MUST fail the check. The checker MUST obtain
    detection from that scanner.
 6. The sealed real shell is a WORKSPACE-GUARD dependency at the fixed

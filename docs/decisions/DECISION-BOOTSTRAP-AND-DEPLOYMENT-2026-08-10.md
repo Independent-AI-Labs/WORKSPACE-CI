@@ -57,13 +57,13 @@ state is not a recovery target and is not carried forward as a backup.
 
 ### D-005: Root-required installation is real machine deployment
 
-The target is an actual root-controlled installation on this machine, not a
-source-only prototype or readiness label. Root is required for candidate
+The target is an actual root-controlled installation on this machine.
+Root is required for candidate
 construction, atomic publication, immutable sealing, and protected hooks.
 
 The repository may hold the source implementation, Make targets, Ansible
 playbooks, schemas, tests, and build inputs. The root-owned machine targets are
-installed artifacts and state, not files edited in the agent-owned checkout.
+installed artifacts and state.
 
 ### D-006: Full alignment is required
 

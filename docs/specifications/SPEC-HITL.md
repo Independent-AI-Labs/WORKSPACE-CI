@@ -70,8 +70,8 @@ approved | denied | expired | cancelled
 ```
 
 The response binds protocol version, request ID, canonical request hash, server
-nonce, decision, and expiry to the existing authenticated connection. It is not
-a token and is invalid outside that connection and waiting process.
+nonce, decision, and expiry to the existing authenticated connection. It is
+valid only within that connection and waiting process.
 
 Any disconnect ends the invocation. A replacement connection creates a new
 request and requires a new decision.

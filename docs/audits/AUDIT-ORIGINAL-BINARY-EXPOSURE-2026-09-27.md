@@ -171,7 +171,7 @@ workspace detection (`git-guard/src/exec.rs:392`, `git-guard/src/wsroot.rs`,
 `WORKSPACE-VM/workspace/scripts/bootstrap/bootstrap_playwright.sh:49`
 selects `${PROJECT_ROOT}/projects/WORKSPACE-CI/.boot-macos/bin/uv`, a
 checkout boot directory that the workspace instructions mark as
-FORBIDDEN LEGACY (items removed; not to be recreated). The sibling branch
+FORBIDDEN LEGACY (items removed; recreation prohibited). The sibling branch
 at line 51 uses the deployed path.
 
 ### 4.9 Shell-check coverage gap
@@ -306,7 +306,7 @@ Repository state the fixes above must carry or clear:
 | `WORKSPACE-CI`      | clean at `844e28e`; the hardening is not committed                                                        |
 | `WORKSPACE-GUARD`   | clean at `6726a9d`, pushed                                                                                |
 | `WORKSPACE-VM`      | `8ed86b1` pushed; `config/required_hooks.yaml` deleted but uncommitted; `web/public/embed/workspace-capabilities.html` pending |
-| `WORKSPACE-GATEWAY` | `fa0bf3b` ahead of origin by 1, not pushed                                                                |
+| `WORKSPACE-GATEWAY` | `fa0bf3b` ahead of origin by 1, unpushed                                                                  |
 | `WORKSPACE-DIAGRAM` | `ed9598d`, no remote                                                                                      |
 | `/opt/workspace-ci` | sealed at `844e28e`; the hardening is not deployed                                                        |
 | Guard host-exec     | installed and healthy                                                                                     |
@@ -335,9 +335,9 @@ Root and operator operations required after the source fixes land:
 3. `scripts/rewrite-history` is deleted outright, with every reference.
    History rewriting becomes a root-only procedure with no repository
    script.
-4. The workspace-root markers are removed by refactor, not by editing the
-   marker list (section 12). The marker mechanism is the defect: identity
-   inferred from agent-writable tree contents.
+4. The workspace-root markers are removed by refactoring the mechanism
+   (section 12). The marker mechanism is the defect: identity inferred
+   from agent-writable tree contents.
 5. The naming and cleanup work applies to all thirteen repositories now.
 
 ## 11. Workspace-root detection refactor

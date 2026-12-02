@@ -45,7 +45,7 @@ The file is a map of suite name to suite fields. A suite is admitted only when
 
 The adapter is selected from the `runner` string. A runner that cannot measure
 coverage MUST declare `coverage: "false"`; enabling coverage on it is a
-configuration error, not an unmeasured pass.
+configuration error.
 
 | Runner match          | `coverage: true`                                                        | `coverage: false`                     |
 | --------------------- | ----------------------------------------------------------------------- | ------------------------------------- |

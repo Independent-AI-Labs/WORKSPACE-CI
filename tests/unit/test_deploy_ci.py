@@ -7,6 +7,23 @@ def test_cleanup_disables_traps_before_mutating_paths() -> None:
     assert cleanup.index("trap - EXIT INT TERM") < cleanup.index('if [[ -d "$DEPLOYED"')
 
 
+def test_remote_verification_is_read_only_root_ls_remote() -> None:
+    script = (Path(__file__).parents[2] / "scripts/deploy-ci").read_text()
+    # An owner-side remote call always fails: the confined Git identity cannot
+    # exec the transport helper (execve EPERM). A fetch additionally has to
+    # write FETCH_HEAD and the remote-tracking reflog, which the ownership split
+    # assigns to the Git identity, and root cannot O_CREAT those either while
+    # .git is sticky and group-writable under fs.protected_regular=2.
+    assert '"${owner_git[@]}" -C "$SOURCE_ROOT" fetch' not in script
+    assert 'ls-remote origin "refs/heads/$BRANCH"' in script
+    assert '"${root_remote_env[@]}" git -C "$SOURCE_ROOT" ls-remote' in script
+    # The live tip must still bind the deployable set: a stale local
+    # remote-tracking ref is refused with the live tip in the message.
+    assert 'rev-parse "origin/$BRANCH"' in script
+    assert "is stale" in script
+    assert '[[ "$local_upstream" == "$origin_head" ]]' in script
+
+
 def test_candidate_build_runs_as_source_owner() -> None:
     script = (Path(__file__).parents[2] / "scripts/deploy-ci").read_text()
     # No whole-tree chown of the candidate; owner-writable generated dirs

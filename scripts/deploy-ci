@@ -122,6 +122,53 @@ home=$(getent passwd "$owner" | cut -d: -f6)
 owner_env=(/usr/sbin/runuser -u "$owner" -- env HOME="$home")
 owner_git=("${owner_env[@]}" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' git)
 
+# sudo's default env_keep drops SSH_AUTH_SOCK and rewrites HOME to /root, so a
+# bare remote call fails with "Permission denied (publickey)". Reconstruct the
+# socket from the /proc ancestor chain, the same mechanism deploy-guard uses, so
+# the operator needs no --preserve-env flags. Prints the socket, or nothing.
+resolve_ssh_sock() {
+    local proc_root=${CI_PROC_ROOT:-/proc}
+    local sock=${SSH_AUTH_SOCK:-}
+    # An explicitly supplied socket wins. Walking ancestors past it could
+    # replace a working socket with a stale one and fail the remote.
+    if [[ -n "$sock" ]]; then
+        printf '%s\n' "$sock"
+        return 0
+    fi
+    if [[ -z "${SUDO_USER:-}" ]]; then
+        printf '%s\n' "$sock"
+        return 0
+    fi
+    local pid=$$ next hops=0 env_text="" found_sock=""
+    while [[ "$pid" != 1 && "$hops" -lt 32 ]]; do
+        [[ -r "$proc_root/$pid/status" ]] || break
+        next=$(awk '/^PPid:/ {print $2}' "$proc_root/$pid/status")
+        [[ -n "$next" && "$next" != 0 ]] || break
+        if [[ -r "$proc_root/$next/environ" ]]; then
+            env_text=$(tr '\0' '\n' < "$proc_root/$next/environ")
+            found_sock=$(awk -F= '/^SSH_AUTH_SOCK=/ {sub(/^SSH_AUTH_SOCK=/, ""); print; exit}' <<<"$env_text")
+            if [[ -n "$found_sock" ]]; then
+                printf 'deploy-ci: restored SSH_AUTH_SOCK from ancestor pid=%s (SUDO_USER=%s)\n' \
+                    "$next" "$SUDO_USER" >&2
+                printf '%s\n' "$found_sock"
+                return 0
+            fi
+        fi
+        pid=$next
+        hops=$((hops + 1))
+    done
+    printf 'deploy-ci: WARNING: SUDO_USER=%s but no ancestor SSH_AUTH_SOCK; the remote check will fail with publickey\n' \
+        "$SUDO_USER" >&2
+}
+
+ssh_sock=$(resolve_ssh_sock)
+root_remote_env=(env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*')
+if [[ -n "$ssh_sock" ]]; then
+    # The host ssh config sets IdentitiesOnly yes, which stops ssh offering
+    # agent keys. Allow them for this invocation only.
+    root_remote_env+=(SSH_AUTH_SOCK="$ssh_sock" GIT_SSH_COMMAND='ssh -o IdentitiesOnly=no')
+fi
+
 install -v -d -o root -g root -m 0755 /opt /run/lock
 exec 9>"$LOCK"
 flock -w 120 9 || die "timed out acquiring $LOCK"
@@ -136,7 +183,19 @@ chmod 0600 "$LOCK"
 remove_candidate
 
 [[ $("${owner_git[@]}" -C "$SOURCE_ROOT" rev-parse --abbrev-ref HEAD) == "$BRANCH" ]] || die "source must be on main"
-"${owner_git[@]}" -C "$SOURCE_ROOT" fetch origin "$BRANCH"
+# Remote verification is read-only and runs as root, exactly as deploy-guard
+# does. An owner-side remote call always fails: the confined Git identity cannot
+# exec the transport helper (execve EPERM against the capability-bearing guard
+# from an empty bounding set). A fetch is worse than a remote call: it must also
+# write FETCH_HEAD and the remote-tracking reflog, which the ownership split
+# assigns to the Git identity, and root cannot O_CREAT those either while .git is
+# sticky and group-writable under fs.protected_regular=2. ls-remote writes
+# nothing, so it verifies the live upstream tip without touching git state.
+origin_head=$("${root_remote_env[@]}" git -C "$SOURCE_ROOT" ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')
+[[ -n "$origin_head" ]] || die "cannot resolve refs/heads/$BRANCH on origin"
+local_upstream=$("${owner_git[@]}" -C "$SOURCE_ROOT" rev-parse "origin/$BRANCH")
+[[ "$local_upstream" == "$origin_head" ]] \
+    || die "origin/$BRANCH is stale ($local_upstream); the reviewed upstream tip is $origin_head. Fetch as the checkout owner before deploying."
 if [[ -n "$_rev" ]]; then
     # Binding condition 1: REV must resolve and be a committed ancestor of
     # the fetched reviewed upstream tip. Anything else is refused; the

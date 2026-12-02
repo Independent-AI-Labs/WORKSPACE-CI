@@ -110,8 +110,8 @@ the contract checks the git guard calls.
       --features binary-guard -D warnings` + `cargo test` green.
 - [x] Generator fix: `scripts/lib/binary-lock-yaml.sh` now emits each matched
       rule's `reject_patterns` block verbatim into `res/binary-lock.yaml`
-      (previously always `reject_patterns: []`; build.rs reads the lock, not
-       the catalog, so sudo's CVE rejects were unenforced and unlogged). Tests in
+      (previously always `reject_patterns: []`; build.rs reads only the lock,
+       so sudo's CVE rejects were unenforced and unlogged). Tests in
       `tests/shell/05-binary-lock-yaml.bats` (`make test-shell` 448/448).
 - [x] Extras mechanism: `res/binary-lock-extras.yaml` lists guarded binaries
       outside GTFOBins/live surface (podman). Folded in only when the catalog
@@ -161,7 +161,7 @@ the contract checks the git guard calls.
       file and its test are absent from `git ls-files`).
 - [ ] `scripts/podman/e2e-policy-matrix.sh:88-93`: seed a non-git dummy.
 - [x] DONE 2026-11-08: `WORKSPACE-GUARD/docs/OPERATOR.md` recovery recipe now
-      names the sealed shell path, not `/bin/bash.real`.
+      names the sealed shell path.
 
 ### 2.5 Consumers and callers
 - [x] `WORKSPACE-GUARD/scripts/guard-operator.sh`: dropped unused `CI_ROOT`.

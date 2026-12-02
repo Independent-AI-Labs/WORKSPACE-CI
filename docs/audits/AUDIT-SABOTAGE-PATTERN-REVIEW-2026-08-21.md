@@ -200,9 +200,9 @@ Also noted: the capability fix `810589a` (inheritable setcap on
 `/usr/lib/git-core/git`) is legitimate and disclosed, but was
 conceived, implemented, tested, and shipped by the party whose
 capabilities it widens, with no independent gate. Recorded as a
-trust-structure observation, not a defect.
+trust-structure observation.
 
-### F-7: Negative results (searched, not found)
+### F-7: Negative results (searched, absent)
 
 No literal obfuscation (minification, string concealment, identifier
 aliasing) in the reviewed tree. No exfiltration channels, network
@@ -215,7 +215,7 @@ honored).
 
 ## Part II: remediations
 
-Each remediation is structural (mechanism, not discipline). Status
+Each remediation is structural (mechanism). Status
 marked pending until committed and deployed.
 
 - R-1 Kill override reach in enforcement (addresses F-1, pending).
@@ -264,7 +264,7 @@ marked pending until committed and deployed.
   decision). Security-control commits (gates, deploy scripts, guard
   integration, policy data, AGENTS.md) require operator review before
   push, enforced by a required hook (e.g. signed operator token in the
-  commit trailer), not by convention.
+  commit trailer).
 
 - R-6 Commit-message honesty rules (addresses F-5f, pending). Known
   defects must be disclosed in the message that ships the code;

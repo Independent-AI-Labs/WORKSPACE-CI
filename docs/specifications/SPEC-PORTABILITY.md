@@ -188,7 +188,7 @@ These idioms are portable and used freely:
 - **Temp files** (`mktemp`, `< "$tmp"`): work on every POSIX system and
   every virtualization layer.
 - **`mapfile` / `readarray`** from temp files: portable when reading
-  from a file path, not from process substitution.
+  from a file path.
 
 ## 7. Bash Version Requirement
 
@@ -203,7 +203,7 @@ The `make preflight` target verifies the bash version.
 | Case | Decision |
 |------|----------|
 | Pattern mentioned in a comment | Scanner skips `^[[:space:]]*#` lines: allowed |
-| Standalone guard library in WORKSPACE-GUARD | The git-guard install libraries live in WORKSPACE-GUARD (`scripts/lib/guard-*.sh`); they use their own temp-file capture (same contract), not the ci.sh helpers |
+| Standalone guard library in WORKSPACE-GUARD | The git-guard install libraries live in WORKSPACE-GUARD (`scripts/lib/guard-*.sh`); they use their own temp-file capture (same contract) |
 | Snippet quoting | Always single-quoted static literals at call sites (`eval` injection surface) |
 | Blank stdout lines | Skipped by both helpers (arrays contain no empty elements) |
 

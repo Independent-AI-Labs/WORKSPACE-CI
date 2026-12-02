@@ -45,11 +45,28 @@ below `/opt/workspace-ci`. The current artifact may be absent or unusable.
 
 ## 3. Source Binding
 
-Deployment fetches `origin/main`, resolves its commit and root tree, and rejects
-a writable source checkout that is on another branch, ahead, behind, or
-divergent. Dirty and untracked worktree content is ignored because the candidate
-is cloned from the reviewed upstream identity and detached at the resolved
-commit.
+Deployment verifies the live `refs/heads/main` tip with a root `git ls-remote`,
+requires the local `origin/main` to equal it, then resolves the commit and root
+tree. It rejects a writable source checkout that is on another branch, ahead,
+behind, or divergent. Dirty and untracked worktree content is ignored because the
+candidate is cloned from the reviewed upstream identity and detached at the
+resolved commit.
+
+The remote check is read-only and runs as root, the same pattern `deploy-guard`
+uses. It is not a fetch, for two independent reasons:
+
+- The confined Git identity cannot exec the transport helper. `execve` of the
+  capability-bearing guard from an empty capability bounding set is refused
+  (EPERM), so an owner-side remote call always fails.
+- A fetch must write `FETCH_HEAD` and the remote-tracking reflog. The ownership
+  split assigns those to the Git identity, and root cannot `O_CREAT` them either:
+  `.git` is sticky and group-writable (the group bits are the ACL mask), so with
+  `fs.protected_regular=2` the kernel refuses `O_CREAT` on an existing file whose
+  owner differs from both the directory owner and the caller.
+
+`ls-remote` writes nothing, so it verifies the reviewed upstream tip without
+touching git state. A stale local `origin/main` is refused with the live tip in
+the message. Every source-binding condition is unchanged.
 
 The writable worktree supplies the operator entrypoint only. Its files are not
 copied into the candidate.
@@ -84,8 +101,8 @@ mount boundary. All construction happens at
    symlink inodes;
 12. record expected values in process memory for final-path verification.
 
-Immutable descendant verification is a native bulk shell operation, not a
-per-path loop and not a Python program. `find -print0` creates a NUL-delimited
+Immutable descendant verification is a native bulk shell operation.
+`find -print0` creates a NUL-delimited
 inventory, native tools measure its total, and `xargs -0` passes fixed-size
 batches to `lsattr`. `xargs -P` provides bounded parallelism. The default worker
 count is four and `CI_DEPLOY_VERIFY_JOBS` is the reviewed tuning control. `awk`
@@ -121,9 +138,9 @@ guard root. A missing or unverifiable scanner fails the deployment before any
 candidate work. The guard is a dependency of WORKSPACE-CI and is installed
 first.
 The broken deployed artifact measured on 2026-08-19 contains 114,618 filesystem
-objects and occupies 4,185,591,808 allocated bytes. These values are a baseline,
-not a preflight threshold; a successful clean candidate build must supply the
-authoritative peak measurement.
+objects and occupies 4,185,591,808 allocated bytes. These values are a
+baseline; a successful clean candidate build must supply the authoritative
+peak measurement.
 
 ## 5. Atomic Publication
 
@@ -174,7 +191,7 @@ is never considered deployable state.
 Final-path verification recomputes the values captured from the candidate and
 performs no writes inside the artifact. It verifies at least:
 
-- real directory, not a symlink;
+- real directory;
 - root ownership and fixed modes;
 - source commit and root tree;
 - expected file inventory and absence of tracked symlinks;

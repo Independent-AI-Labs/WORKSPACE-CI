@@ -33,7 +33,7 @@ The execution model is three stages with non-redundant responsibility:
 | Stage      | What runs                                                                                                                       | Why it belongs there                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | pre-commit | Format, lint, secrets, banned patterns, inline code, error-swallow, deterministic dependency validation, file length, coverage no-devolution | Fast, content-focused gates that must pass before a commit is recorded |
-| commit-msg | Message format compliance, agent-attribution blocking                                                                           | Checks only the commit message file, not the working tree              |
+| commit-msg | Message format compliance, agent-attribution blocking                                                                           | Checks only the commit message file              |
 | pre-push   | Full test suite + coverage thresholds, web/JS quality, co-authored history scan, advisory dead-code report                      | Expensive gates that run only when code leaves the developer's machine |
 
 A separate capability-based binary (WORKSPACE-GUARD) wraps `git` via dpkg-divert
@@ -74,7 +74,8 @@ make check-push
 ```
 
 This local mode is portable across Linux and macOS. Its hooks and lock are
-developer-owned and provide test coverage, not protected deployment authority.
+developer-owned and provide test coverage. Protected deployment authority
+lives in the root-owned install.
 
 ### Deployment
 
@@ -210,9 +211,9 @@ Flip to `enforce` when gates are clean.
 
 ## What workspace-ci adds beyond the tools it wraps
 
-workspace-ci calls ruff, gitleaks, and mypy as subprocesses. It is not a
-replacement for them. The real question is what you get beyond wiring those
-same tools into pre-commit yourself.
+workspace-ci calls ruff, gitleaks, and mypy as subprocesses. It builds on
+them. The real question is what you get beyond wiring those same tools into
+pre-commit yourself.
 
 ### The floor: DIY pre-commit + ruff + gitleaks + mypy
 
@@ -225,19 +226,19 @@ admission for pre-commit's hook scheduling.
 
 | What is added                                              | Why no off-the-shelf tool does this                                                                                                                                                                                                            |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Banned patterns (200+ semantic prohibitions)               | No linter encodes the repo's architectural policy list from `banned_words.yaml`. These are policy decisions, not style rules.                                                                                                                  |
+| Banned patterns (200+ semantic prohibitions)               | No linter encodes the repo's architectural policy list from `banned_words.yaml`. These are policy decisions.                                                                                                                  |
 | Error-swallow detection (Python, JS, Shell, Ansible, Cron) | No tool spans five languages looking for swallowed-error patterns in unified diffs. Each language's linter only sees its own syntax.                                                                                                           |
 | Coverage no-devolution                                     | Thresholds can only raise, never lower. No linter or test runner tracks config history.                                                                                                                                                        |
 | Dead imports on deletion (`check-no-dead-imports`)         | Detects imports of deleted `.py` modules before the commit lands. Pre-commit has no cross-file deletion awareness.                                                                                                                             |
 | Dead code candidates (`check-dead-code`, advisory)         | `dangle` cross-references unreferenced functions, classes, and modules across 13 languages; post-filtered via `dead_code.yaml`. Warns on push, does not block.                                                                                 |
-| Dependency freshness                                       | Flags stale pinned versions, not just unpinned ones. `pip-audit` checks vulnerabilities; this checks rot.                                                                                                                                      |
+| Dependency freshness                                       | Flags stale pinned versions and unpinned versions. `pip-audit` checks vulnerabilities; this checks rot.                                                                                                                                      |
 | Co-authored history scan on push                           | Catches agent-attribution lines snuck in via rebase or amend that slipped past commit-msg. Scans the actual push range.                                                                                                                        |
 | Enforcement tiers (strict / poc / vendored)                | Per-project gate profiles. Pre-commit has no tier concept; every repo gets the same hooks or none.                                                                                                                                             |
 | Escape-hatch blocking                                      | WORKSPACE-GUARD intercepts `--no-verify`, force-push, `git reset`, and `git commit --amend` at the syscall level. No hook framework can do this; hooks are bypassable by definition. |
 | Native bash dispatch                                       | No pre-commit framework, tree stashing, or remote hook environment. Generated `.git/hooks/*` Bash scripts invoke shell checks and hermetic Python modules as required.                                                                         |
 
-The tools workspace-ci wraps are the floor, not the ceiling. The value is
-the enforcement layer above them.
+The tools workspace-ci wraps are the floor. The value is the enforcement
+layer above them.
 
 ---
 

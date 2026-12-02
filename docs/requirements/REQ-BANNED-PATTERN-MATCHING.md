@@ -196,8 +196,8 @@ as arbitrary nested encodings.
 3. NUL bytes in declared text MUST fail the check.
 4. CRLF and LF MUST produce equivalent matching behavior.
 5. Binary files MUST be classified before text decoding.
-6. Binary classification MUST use exact tracked file type, not a content
-   exemption that disables every rule.
+6. Binary classification MUST use exact tracked file type. Blanket content
+   exemptions are prohibited.
 7. Unreadable tracked files MUST fail the check.
 
 ## 13. Git Filename Handling
@@ -227,7 +227,8 @@ as arbitrary nested encodings.
    independently validated exact non-executable classification, such as a
    binary file, deterministic generated data, or exact quoted fixture data.
 7. Non-executable classification MUST be based on exact file identity and
-   validation semantics, not directory placement or extension alone.
+   validation semantics. Directory placement or extension alone is
+   insufficient.
 8. A non-executable classification MUST NOT authorize execution or operator
    command consumption from that file.
 9. Metamorphic tests MUST copy the same forbidden content across root-level,
@@ -271,7 +272,7 @@ as arbitrary nested encodings.
 2. Regex compilation failure MUST block commit and push.
 3. Policy validation MUST reject known catastrophic-backtracking structures.
 4. Rules MUST have bounded input and execution limits.
-5. Normalization MUST occur once per file per required view, not once per rule.
+5. Normalization MUST occur once per file per required view.
 6. Rules and exception paths MUST be compiled once per checker process.
 7. A timeout MUST fail the check and report the responsible rule ID.
 
@@ -318,7 +319,7 @@ classification, never from a hardcoded directory name.
    path) and its resolved target file; plus policy digest and counts.
 2. The generated report MUST be committed as a reviewed artifact
    (`reports/effective-exemptions.json`). It is a receipt, never a policy
-   surface: it MUST contain nothing that is not derivable from the YAML policy
+   surface: it MUST contain only content derivable from the YAML policy
    plus the tracked file list, and it MUST never be hand-edited.
 3. The protected gate MUST regenerate the resolution and fail on any delta
    against the committed artifact: exemption added, exemption removed, or

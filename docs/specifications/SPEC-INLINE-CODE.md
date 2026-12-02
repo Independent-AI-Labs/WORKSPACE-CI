@@ -126,8 +126,8 @@ region is at a deeper level and remains subject to detection.
 
 Token constructs are applied by masking each match: a Markdown inline code
 span, a shell script's own interpreter invocation, and a YAML command field
-that names a shell. The language or format, not the file path, selects which
-constructs are active.
+that names a shell. The language or format selects which constructs are
+active.
 
 A category-form construct names a rule category. Its active language excludes
 every rule of that category from matching. Rules of every other category stay
@@ -135,7 +135,7 @@ active, so a SQL source file allows SQL statement syntax while an interpreter
 invocation or remote-execution payload written in the same file is still
 reported.
 
-The mechanism is data, not checker code. A new language is supported by adding
+The mechanism is data. A new language is supported by adding
 a declared construct to the guard policy.
 
 ## 8. Findings And Exit Codes
@@ -180,6 +180,5 @@ the sealed artifact.
 
 A consumer that carries a repository-local inline-code test replaces its body
 with a thin call to the shared checker or removes the local test and relies on
-the hook. Repository-specific loader shapes become consumer policy, not
-checker code. The WORKSPACE-GATEWAY SQL structure documents are updated in the
-same change.
+the hook. Repository-specific loader shapes become consumer policy. The
+WORKSPACE-GATEWAY SQL structure documents are updated in the same change.

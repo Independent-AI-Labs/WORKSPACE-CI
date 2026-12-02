@@ -34,8 +34,7 @@ This is the pattern the immutable-OS industry converged on:
   documentation) retains the previous bootable deployment by default and
   supports `rpm-ostree deploy <version|commit>`, deploying an exact commit
   retrieved from the server-side reviewed history of the branch. Rollback to
-  a known-good generation is a first-class routine operation, not an
-  incident procedure.
+  a known-good generation is a first-class routine operation.
 - OSTree's atomic-upgrades design is built on atomic transitions between
   sealed, whole, verified generations; recovery re-points to a prior
   verified generation rather than rebuilding or hand-patching.

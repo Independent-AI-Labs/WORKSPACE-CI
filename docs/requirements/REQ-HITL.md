@@ -32,8 +32,7 @@ The system has no credential broker, OpenBao integration, approval tiers,
 protected executor, execution plan, portable grant, local grant redemption,
 password transport, or standing authorization.
 
-The current repository is a fail-closed scaffold, not an operational approval
-system.
+The current repository is a fail-closed scaffold.
 
 ## 3. Request Lifecycle
 

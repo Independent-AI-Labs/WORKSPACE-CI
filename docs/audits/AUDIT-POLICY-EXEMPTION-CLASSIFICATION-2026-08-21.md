@@ -34,7 +34,7 @@ commit and push.
 | 17 | `lib/`, `tests/`, `scripts/` -> system-interpreter pattern | Language detection | CRITICAL (directory-wide; hid all 8 system-interpreter deployment calls); shrink first |
 | 18 | boot-layout checker files -> `.venv/bin/python` | Advisory messages quoting old forms | Baseline; exact files |
 | 19 | `web/Containerfile$` -> system-interpreter pattern | OCI interpreter path | Baseline; exact file |
-| 20 | `.*` -> technical terms (underscore/harness/navigate/dynamic) | Legitimate NOUN/technical sense | KEEP (semantic exception, not a bypass) |
+| 20 | `.*` -> technical terms (underscore/harness/navigate/dynamic) | Legitimate NOUN/technical sense | KEEP (semantic exception) |
 | 21 | `web/src/data/standards.json` -> the three hype terms (naming them is itself banned) | Official governance terms | KEEP |
 | 22 | `docs/audit-09.08.2026/` -> `.*` | Historical audit text | Baseline; documentation-only |
 | 23 | exact 5-file `protected-system-interpreter` entry (added 2026-08-20) | Justified quoted data | KEEP; conforms to one-file-one-rule shape |

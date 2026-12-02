@@ -1,6 +1,6 @@
 # SPEC-DEPLOY-BOOTSTRAP: Root-Owned Deploy Trust Anchor
 
-Status: **PROPOSED, not implemented.** Operator-approved for design only
+Status: **PROPOSED.** Operator-approved for design only
 (2026-11-28). Closes CI-01-BOOTSTRAP, the remaining CRITICAL gap in
 [AUDIT-HARDENING-2026-11-15](../audits/AUDIT-HARDENING-2026-11-15.md).
 
@@ -16,8 +16,8 @@ only in the checkout has already executed before it can verify itself.
 The current mitigation (sealed ansible binary, sealed `lock-repo`, dirty-tree
 refusal) narrows the surface but does not close it. SPEC-DEPLOYMENT 3 states
 that dirty content is ignored because the candidate is cloned from the reviewed
-upstream identity. That is true for the *candidate*; it is not true for the
-*entrypoint*, which runs before the clone exists.
+upstream identity. That is true for the *candidate*. The *entrypoint* runs
+before the clone exists and stays outside that guarantee.
 
 ## 2. Trust anchor
 
@@ -44,9 +44,9 @@ between the hash and the exec. The launcher shall instead:
 1. Create a root-owned staging directory under `/opt`, mode `0700`.
 2. Copy each security-critical path into staging, refusing symlinks and
    non-regular files (`lstat`, `O_NOFOLLOW`).
-3. Hash the **staged copy**, not the checkout path.
+3. Hash the **staged copy**.
 4. Compare against the blob hash from the resolved `origin/main` commit
-   (`git rev-parse <commit>:<path>`), not against the worktree.
+   (`git rev-parse <commit>:<path>`).
 5. Execute the **staged copy**. The checkout is never executed.
 
 Security-critical paths, at minimum:
@@ -57,7 +57,7 @@ Security-critical paths, at minimum:
 - hook generation scripts, `lib/checks.sh`
 - the policy catalogs
 
-A path absent from the resolved commit is a refusal, not a skip.
+A path absent from the resolved commit is a refusal.
 
 ## 4. Pinned remote
 
@@ -74,7 +74,7 @@ pinned URL and the checkout remote is a refusal.
 `.gitignore` is agent-writable, so an agent can shape which files appear
 untracked. The launcher shall:
 
-1. Compute dirtiness with a root-owned ignore policy, not the checkout's.
+1. Compute dirtiness with a root-owned ignore policy.
 2. Refuse tracked, staged, and untracked changes.
 3. Treat ignored-file semantics as policy input, never as checkout input.
 
@@ -98,7 +98,7 @@ operation and shall:
 The first launcher cannot be verified by the mechanism it introduces. It is
 installed by the operator from a reviewed copy, with the exact path, ownership,
 mode, immutable attribute, and a SHA-256 recorded in the deployment evidence.
-This is a human trust step and is documented as such, not as a verified one.
+This is a human trust step and is documented as such.
 
 ## 8. Rollback
 
@@ -121,7 +121,7 @@ All run as root in a disposable QEMU guest. Never on the host.
 | B4 | A symlink in a security-critical path is refused, never followed |
 | B5 | Checkout `remote.origin.url` differing from the pinned URL is refused |
 | B6 | Untracked file shaped by an agent-writable `.gitignore` still blocks deploy |
-| B7 | A path absent from the resolved commit is refused, not skipped |
+| B7 | A path absent from the resolved commit is refused |
 | B8 | Fetch failure aborts the deployment; no continuation past the error |
 | B9 | Launcher and policy are `root:root`, immutable, root-owned parent chain |
 | B10 | `lock-repo` uses the same launcher and checks |
@@ -131,7 +131,7 @@ Without it the launcher adds false confidence.
 
 ## 10. Attack surfaces introduced
 
-Recorded so the design is reviewed against its own cost, not only its benefit.
+Recorded so the design is reviewed against its own cost and its benefit.
 
 | ID | Surface | Control |
 |----|---------|---------|
