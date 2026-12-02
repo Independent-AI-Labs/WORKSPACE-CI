@@ -24,6 +24,8 @@
     "dompurify": "3.4.17",
     "zod": "4.6.7",
     "@vitest/mocker": "4.1.12",
-    "minimatch@10": "11.0.5"
+    "minimatch@10": "11.0.10",
+    "cross-spawn@7": "7.1.2",
+    "ws@7": "7.5.14"
   }
 }
