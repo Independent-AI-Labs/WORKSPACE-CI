@@ -124,8 +124,16 @@ ci_block_coauthored_history() {
         fi
     done <<< "$_push_refs"
 
-    local _commits
-    _commits="$(echo "$_all_commits" | sort -u | grep -v '^$')"
+    # An up-to-date push carries an empty range. `grep -v '^$'` exits 1 when it
+    # selects nothing, and pipefail turns that into a hook failure before the
+    # empty-range guard below can run. Filter explicitly so the exit status
+    # carries no meaning here.
+    local _commits="" _line
+    while IFS= read -r _line; do
+        if [[ -n "$_line" ]]; then
+            _commits+="$_line"$'\n'
+        fi
+    done <<< "$(printf '%s\n' "$_all_commits" | sort -u)"
 
     if [[ -z "$_commits" ]]; then
         ci_pass "No new commits to check."

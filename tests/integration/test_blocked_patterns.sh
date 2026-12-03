@@ -157,3 +157,14 @@ _test_bph_new_branch() {
     _assert_eq "0" "$rc" "clean new branch should pass"
 }
 _run_test "blocked-history: new branch handles null sha" _test_bph_new_branch
+
+# === history: up-to-date push carries an empty range ===
+_test_bph_uptodate() {
+    _make_bp_repo
+    local head_sha; head_sha="$(git rev-parse HEAD)"
+    source "$PROJECT_DIR/lib/checks.sh"
+    local rc=0
+    _push_stdin "$head_sha" "$head_sha" | ci_block_coauthored_history > "$TEST_TMP/out" || rc=$?
+    _assert_eq "0" "$rc" "up-to-date push must pass on the empty range"
+}
+_run_test "blocked-history: up-to-date push passes" _test_bph_uptodate
