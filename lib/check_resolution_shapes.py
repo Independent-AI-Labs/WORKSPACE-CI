@@ -31,6 +31,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ci.git_channel import git_pass_fds
+
 _DEFAULT_RE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]*)\}")
 _DEFAULT_BAD = re.compile(r"command\s+-v|\bwhich\s|\.boot-[^}]*?/bin/")
 _NOTEXEC_RE = re.compile(r"!\s+-x\s+\"?\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
@@ -58,6 +60,7 @@ def _git(args: list[str], cwd: Path | None = None) -> str:
             text=True,
             stdin=_NULL_STDIN,
             check=True,
+            pass_fds=git_pass_fds(),
         )
     except subprocess.CalledProcessError as exc:
         sys.stderr.write(

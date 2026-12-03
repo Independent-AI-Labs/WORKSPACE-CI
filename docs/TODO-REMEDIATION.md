@@ -133,7 +133,7 @@ completion.
       (Invariant 4 entries) verifies every catalog entry resolves in the
       sourced lib; runs in source pre-commit and in candidate `check-push`,
       hence also blocks deploy.
-- [x] Tests: `tests/unit/test_check_required_hooks_invariant4.py` (10 cases:
+- [x] Tests: `tests/unit/hooks/test_check_required_hooks_invariant4.py` (10 cases:
       entry-dropped-but-catalog-kept flagged for shell and python kinds,
       accepted when present, safety coherence).
 - [x] Root-cause record: the `a37d062`-era `lib/checks_files.sh` refactor

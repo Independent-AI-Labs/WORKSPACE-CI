@@ -28,6 +28,7 @@ from pathlib import Path
 import yaml
 
 from ci.banned_scan import model
+from ci.git_channel import git_pass_fds
 
 _ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 _CLASS_ENTRY_KEYS = {"class", "validated_by", "owner"}
@@ -65,6 +66,7 @@ def _tracked_files(root: Path) -> set[str]:
             check=True,
             timeout=60,
             env=_git_env(),
+            pass_fds=git_pass_fds(),
         )
     except (OSError, subprocess.SubprocessError) as exc:
         print(f"policy-integrity: git ls-files unavailable: {exc}", file=sys.stderr)

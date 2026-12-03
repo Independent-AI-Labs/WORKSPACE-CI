@@ -53,7 +53,7 @@ candidate is cloned from the reviewed upstream identity and detached at the
 resolved commit.
 
 The remote check is read-only and runs as root, the same pattern `deploy-guard`
-uses. It is not a fetch, for two independent reasons:
+uses. A fetch is excluded, for two independent reasons:
 
 - The confined Git identity cannot exec the transport helper. `execve` of the
   capability-bearing guard from an empty capability bounding set is refused

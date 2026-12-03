@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ci.git_channel import git_pass_fds
+
 
 def scan_root() -> Path:
     """Repository root to scan (CI_SCAN_ROOT when set by sibling hooks)."""
@@ -56,7 +58,16 @@ def tracked_files(argv_files: list[str], root: Path) -> list[str]:
             capture_output=True,
             check=True,
             timeout=120,
+            pass_fds=git_pass_fds(),
         )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or b"").decode(errors="replace").strip()
+        print(
+            f"banned-words: git ls-files failed (exit {exc.returncode}): {detail}",
+            file=sys.stderr,
+        )
+        _msg = 1
+        raise SystemExit(_msg) from exc
     except (OSError, subprocess.SubprocessError) as exc:
         print(f"banned-words: git ls-files failed: {exc}", file=sys.stderr)
         _msg = 1

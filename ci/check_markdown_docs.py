@@ -41,6 +41,7 @@ from ci._md_checkers import (
 )
 from ci._md_http_client import HttpClient
 from ci._md_refs import ParsedDoc, parse_doc
+from ci.git_channel import LS_FILES_FLAGS, git_pass_fds
 from ci.paths import resolve_config_path, validate_exemption_file
 
 
@@ -96,6 +97,7 @@ def _find_repo_root() -> Path | None:
             capture_output=True,
             text=True,
             check=True,
+            pass_fds=git_pass_fds(),
         )
         return Path(result.stdout.strip()).resolve()
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
@@ -365,19 +367,11 @@ def _discover_all_md(ignore: list[str]) -> list[Path]:
     """Discover all .md files tracked by git in the current repo."""
     try:
         result = subprocess.run(
-            [
-                "git",
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-                "*.md",
-                "*.markdown",
-                "*.mdown",
-            ],
+            ["git", *LS_FILES_FLAGS, "*.md", "*.markdown", "*.mdown"],
             capture_output=True,
             text=True,
             check=True,
+            pass_fds=git_pass_fds(),
         )
         if result.stderr:
             sys.stderr.write(result.stderr)

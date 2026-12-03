@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from ci.banned_scan import classify, model
+from ci.git_channel import LS_FILES_FLAGS, git_pass_fds
 
 ARTIFACT = Path("reports/effective-exemptions.json")
 
@@ -60,18 +61,11 @@ class Report(TypedDict):
 def _tracked(root: Path) -> list[str]:
     try:
         proc = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root),
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-            ],
+            ["git", "-C", str(root), *LS_FILES_FLAGS],
             capture_output=True,
             check=True,
             timeout=60,
+            pass_fds=git_pass_fds(),
         )
     except (OSError, subprocess.SubprocessError) as exc:
         print(f"effective-exemptions: git ls-files failed: {exc}", file=sys.stderr)

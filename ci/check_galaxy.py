@@ -17,6 +17,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from ci.git_channel import git_pass_fds
+
 FUNC_RE = re.compile(
     r"^(?:[A-Za-z_][A-Za-z0-9_ ]*?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*\{"
 )
@@ -31,7 +33,13 @@ def _strip(text: str) -> str:
 def _galaxy_files() -> list[Path]:
     cmd = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.galaxy"]
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        result = subprocess.run(
+            cmd,
+            check=True,
+            capture_output=True,
+            text=True,
+            pass_fds=git_pass_fds(),
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         print(f"galaxy: git ls-files failed: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

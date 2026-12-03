@@ -12,6 +12,7 @@ fi
 
 main() {
     local repo_root hooks_dir generated stage hook _installed=0 _current=0
+    local hooks_sealed=0 hooks_flags
     repo_root="$(git rev-parse --show-toplevel)"
     hooks_dir="$(git -C "$repo_root" rev-parse --git-path hooks)"
     [[ "$hooks_dir" == /* ]] || hooks_dir="$repo_root/$hooks_dir"
@@ -22,7 +23,20 @@ main() {
 
     ci_acquire_deploy_lock
     generated="$(mktemp -d)"
-    trap 'find "$generated" -depth -delete' RETURN
+    # The hooks directory is sealed immutable by the guard installer, because
+    # .git carries no sticky bit and a rename of this directory would disable
+    # every hook. Installing a hook writes inside it, so the seal is lifted for
+    # the write and restored on every exit path (REQ-GGUARD-234).
+    if [[ -d "$hooks_dir" ]]; then
+        hooks_flags="$(lsattr -d -- "$hooks_dir" | awk '{print $1}')"
+        case "$hooks_flags" in
+            *i*)
+                hooks_sealed=1
+                chattr -i -- "$hooks_dir"
+                ;;
+        esac
+    fi
+    trap 'if [[ "$hooks_sealed" -eq 1 ]]; then chattr +i -- "$hooks_dir"; fi; find "$generated" -depth -delete' RETURN
     "$BASH" "$_CI_ROOT/scripts/generate-hooks" --output-dir "$generated"
     install -d -o root -g root -m 0755 "$hooks_dir"
     for stage in pre-commit commit-msg pre-push; do

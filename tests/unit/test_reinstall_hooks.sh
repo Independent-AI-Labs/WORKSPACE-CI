@@ -82,8 +82,30 @@ test_install_hooks_delegates_to_sealed() {
     fi
 }
 
+test_reinstall_hooks_lifts_and_restores_the_directory_seal() {
+    # The guard installer seals .git/hooks immutable, because .git carries no
+    # sticky bit and a rename of that directory would disable every hook.
+    # Installing a hook writes inside it, so the seal is lifted for the write and
+    # restored on every exit path, including a failed install.
+    local f="$PROJECT_DIR/scripts/reinstall-hooks" trapline
+    grep -Fq 'hooks_sealed=1' "$f" || {
+        echo "installer does not detect the directory seal"
+        return 1
+    }
+    grep -Fq 'chattr -i -- "$hooks_dir"' "$f" || {
+        echo "installer does not lift the directory seal"
+        return 1
+    }
+    trapline="$(grep -F "trap '" "$f")"
+    [[ "$trapline" == *hooks_sealed* && "$trapline" == *'chattr +i -- "$hooks_dir"'* ]] || {
+        echo "directory seal restore is not on the RETURN trap: $trapline"
+        return 1
+    }
+}
+
 _run_test "reinstall-hooks exists" test_reinstall_hooks_exists
 _run_test "reinstall-hooks refuses non-root" test_reinstall_hooks_refuses_non_root
 _run_test "reinstall-hooks has no user-owned generate branch" test_reinstall_hooks_no_user_owned_generate_branch
 _run_test "reinstall-hooks is sealed-only and healing" test_reinstall_hooks_sealed_only_and_healing
+_run_test "reinstall-hooks lifts and restores the directory seal" test_reinstall_hooks_lifts_and_restores_the_directory_seal
 _run_test "install-hooks delegates to sealed installer" test_install_hooks_delegates_to_sealed
