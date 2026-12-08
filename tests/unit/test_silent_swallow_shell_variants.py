@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from test_silent_swallow_patterns import SwallowCase, _diff, _run_main
+
+_REPO_CONFIG = (
+    Path(__file__).resolve().parents[2] / "config" / "silent_swallow_patterns.yaml"
+)
 
 _SHOULD_BLOCK = 1
 _SHOULD_PASS = 0
@@ -53,6 +59,7 @@ def test_shell_variant_swallow(
     case: SwallowCase,
 ) -> None:
     """Run a synthetic shell diff through main() and check the exit code."""
+    monkeypatch.setenv("CI_CONFIG_PATH_SILENT_SWALLOW_PATTERNS", str(_REPO_CONFIG))
     diff_text = _diff(case.path, case.lines)
     rc, output = _run_main(monkeypatch, diff_text)
     assert rc == case.expect_rc, (
