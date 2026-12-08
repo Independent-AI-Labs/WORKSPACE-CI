@@ -24,6 +24,7 @@ _required_unit_tests=(
     test_generate_hooks.sh
     test_verify_immutable.sh
     test_deploy_ci_rev.sh
+    test_deploy_ssh_sock.sh
     test_cleanup_precommit.sh
     cargo/test_refresh_advisory_db.sh
     scaffold/test_scaffold_ci.sh
@@ -52,6 +53,7 @@ source "$TESTS_DIR/unit/test_resolve_tool_path.sh"
 source "$TESTS_DIR/unit/test_generate_hooks.sh"
 source "$TESTS_DIR/unit/test_verify_immutable.sh"
 source "$TESTS_DIR/unit/test_deploy_ci_rev.sh"
+source "$TESTS_DIR/unit/test_deploy_ssh_sock.sh"
 source "$TESTS_DIR/unit/test_cleanup_precommit.sh"
 source "$TESTS_DIR/unit/cargo/test_refresh_advisory_db.sh"
 source "$TESTS_DIR/unit/scaffold/test_scaffold_ci.sh"

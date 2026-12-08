@@ -1,5 +1,24 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
+
+# The Makefile exports every .env value (API and tunnel tokens), a checkout
+# PYTHONPATH, and checkout tool directories on PATH into this root process.
+# None of it belongs in the deployment: the candidate is built from Git objects
+# with its own tools. Left in place, the secrets reach the deployment trace, the
+# retained log, and the owner-run candidate build, and root resolves tools and
+# Python modules through the writable checkout.
+#
+# This wrapper therefore runs on sudo's own secure_path, and ansible receives a
+# rebuilt environment holding only the names in DEPLOY_ENV_KEEP. The shebang is
+# absolute for the same reason: no PATH lookup selects the interpreter.
+readonly DEPLOY_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+readonly DEPLOY_ENV_KEEP=(
+    HOME USER LOGNAME SHELL LANG LC_ALL TERM
+    SUDO_USER SUDO_UID SUDO_GID
+    SSH_AUTH_SOCK
+    CI_DEPLOY_VERIFY_JOBS
+)
+export PATH=$DEPLOY_PATH
 
 [[ $# -eq 2 || $# -eq 3 ]] || {
     printf 'usage: sudo %s SOURCE_ROOT ANSIBLE_PLAYBOOK [REV]\n' "$0" >&2
@@ -66,7 +85,14 @@ if [[ $# -eq 3 && -n "$3" ]]; then
     deploy_cmd+=(-e "deploy_rev=$3")
 fi
 
-"${deploy_cmd[@]}" & ansible_pid=$!
+deploy_env=(/usr/bin/env -i "PATH=$DEPLOY_PATH")
+for name in "${DEPLOY_ENV_KEEP[@]}"; do
+    if [[ -n ${!name:-} ]]; then
+        deploy_env+=("$name=${!name}")
+    fi
+done
+
+"${deploy_env[@]}" "${deploy_cmd[@]}" & ansible_pid=$!
 
 tail --pid="$ansible_pid" -n +1 -F "$log" &
 tail_pid=$!

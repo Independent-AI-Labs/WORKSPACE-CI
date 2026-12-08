@@ -11,6 +11,7 @@ readonly VERIFY_IMMUTABLE="$SOURCE_ROOT/scripts/verify-immutable"
 readonly OLD=/opt/.workspace-ci.old
 readonly CANDIDATE_NAMESPACE="$SOURCE_ROOT/scripts/run-candidate-namespace"
 readonly CANDIDATE_NAMESPACE_ENTRY="$SOURCE_ROOT/scripts/enter-candidate-namespace.sh"
+readonly SSH_SOCK_LIB="$SOURCE_ROOT/scripts/deploy-ssh-sock.sh"
 candidate_uid=0
 
 die() { printf 'deploy-ci: %s\n' "$*" >&2; exit 1; }
@@ -122,45 +123,12 @@ home=$(getent passwd "$owner" | cut -d: -f6)
 owner_env=(/usr/sbin/runuser -u "$owner" -- env HOME="$home")
 owner_git=("${owner_env[@]}" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' git)
 
-# sudo's default env_keep drops SSH_AUTH_SOCK and rewrites HOME to /root, so a
-# bare remote call fails with "Permission denied (publickey)". Reconstruct the
-# socket from the /proc ancestor chain, the same mechanism deploy-guard uses, so
-# the operator needs no --preserve-env flags. Prints the socket, or nothing.
-resolve_ssh_sock() {
-    local proc_root=${CI_PROC_ROOT:-/proc}
-    local sock=${SSH_AUTH_SOCK:-}
-    # An explicitly supplied socket wins. Walking ancestors past it could
-    # replace a working socket with a stale one and fail the remote.
-    if [[ -n "$sock" ]]; then
-        printf '%s\n' "$sock"
-        return 0
-    fi
-    if [[ -z "${SUDO_USER:-}" ]]; then
-        printf '%s\n' "$sock"
-        return 0
-    fi
-    local pid=$$ next hops=0 env_text="" found_sock=""
-    while [[ "$pid" != 1 && "$hops" -lt 32 ]]; do
-        [[ -r "$proc_root/$pid/status" ]] || break
-        next=$(awk '/^PPid:/ {print $2}' "$proc_root/$pid/status")
-        [[ -n "$next" && "$next" != 0 ]] || break
-        if [[ -r "$proc_root/$next/environ" ]]; then
-            env_text=$(tr '\0' '\n' < "$proc_root/$next/environ")
-            found_sock=$(awk -F= '/^SSH_AUTH_SOCK=/ {sub(/^SSH_AUTH_SOCK=/, ""); print; exit}' <<<"$env_text")
-            if [[ -n "$found_sock" ]]; then
-                printf 'deploy-ci: restored SSH_AUTH_SOCK from ancestor pid=%s (SUDO_USER=%s)\n' \
-                    "$next" "$SUDO_USER" >&2
-                printf '%s\n' "$found_sock"
-                return 0
-            fi
-        fi
-        pid=$next
-        hops=$((hops + 1))
-    done
-    printf 'deploy-ci: WARNING: SUDO_USER=%s but no ancestor SSH_AUTH_SOCK; the remote check will fail with publickey\n' \
-        "$SUDO_USER" >&2
-}
-
+# The operator's ssh-agent socket is recovered from the /proc ancestor chain.
+# The walk reads ancestor environments, which hold operator secrets, so it
+# lives in a helper that keeps tracing off and never stores environment text
+# (see scripts/deploy-ssh-sock.sh). Prints the socket, or nothing.
+# shellcheck source=scripts/deploy-ssh-sock.sh
+source "$SSH_SOCK_LIB" || exit 1
 ssh_sock=$(resolve_ssh_sock)
 root_remote_env=(env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*')
 if [[ -n "$ssh_sock" ]]; then
