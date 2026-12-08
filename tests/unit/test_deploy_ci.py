@@ -40,6 +40,30 @@ def test_candidate_build_runs_as_source_owner() -> None:
         assert f"make -C /opt/workspace-ci {target}" in build
 
 
+def test_candidate_python_steps_name_their_own_module_path() -> None:
+    # run-deploy-ci hands the deployment a rebuilt environment with no
+    # PYTHONPATH. The project is not installed into its venv, so every direct
+    # `-m ci.*` module call in the deploy path must name the tree it validates.
+    # An inherited value pointed at the writable checkout (incident 2026-12-08:
+    # the producer gate failed with "No module named 'ci'" once it was gone).
+    root = Path(__file__).parents[2]
+    build = (root / "scripts/build-candidate.sh").read_text()
+    deploy = (root / "scripts/deploy-ci").read_text()
+    commands = [
+        command
+        for script in (build, deploy)
+        for command in script.replace("\\\n", " ").splitlines()
+        if "-m ci." in command and not command.lstrip().startswith("#")
+    ]
+    assert len(commands) == 2
+    assert all("PYTHONPATH=" in command for command in commands)
+    assert any(
+        command.startswith("env PYTHONPATH=/opt/workspace-ci ")
+        and "ci.check_required_hooks_present" in command
+        for command in commands
+    )
+
+
 def test_cleanup_accepts_the_explicit_build_owner() -> None:
     script = (Path(__file__).parents[2] / "scripts/deploy-ci").read_text()
     assert "current_uid -eq 0 || $current_uid -eq $candidate_uid" in script
