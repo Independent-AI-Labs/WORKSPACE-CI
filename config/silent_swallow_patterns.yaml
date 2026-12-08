@@ -149,6 +149,14 @@ inline_patterns:
     regex: 'npm\b[^\n]*(?:--silent\b|--loglevel\s+(?:silent|error)\b)'
     language: shell
     description: 'npm --silent or quiet loglevel hides install failure context.'
+  - id: sh-pkg-variant-fallback
+    regex: '(?:\$\{alts\[@\]\}|read\s+-ra\s+alts\b|(?:apt-get|apt|apk|dnf|yum)\s+install\b[^|]*\|\|\s*(?:apt-get|apt|apk|dnf|yum)\s+install\b)'
+    language: shell
+    description: Package-variant fallback hides which package was actually installed. Use one explicit package name.
+  - id: sh-dpkg-alt-probe
+    regex: 'dpkg\s+-s\b[^|]*&&\s*(?:continue|break)\b'
+    language: shell
+    description: Silent dpkg alternative-name probe skips missing libraries. Probe one explicit name and report failure.
 
   # ── JS/TS patterns (6) ──────────────────────────────────────────────
   - id: js-empty-catch

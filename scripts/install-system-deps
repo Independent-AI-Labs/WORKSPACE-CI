@@ -399,35 +399,28 @@ check_libolm_headers() {
 check_playwright_libs() {
     local desc="$1" component="$2"
     local label="$desc"; [[ -n "$component" ]] && label="$desc ${_DIM}($component)${_NC}"
-    local _variants=(
+    # Ubuntu 24.04 (noble) names. The t64 suffix is the 64-bit time_t rename;
+    # one explicit name per lib, no alternative-name probing.
+    local _libs=(
         "libnss3"
         "libgbm1"
-        "libatk-bridge2.0-0t64|libatk-bridge2.0-0"
+        "libatk-bridge2.0-0t64"
         "libpango-1.0-0"
         "libcairo2"
-        "libcups2t64|libcups2"
+        "libcups2t64"
         "libdrm2"
         "libdbus-1-3"
         "libxkbcommon0"
         "libxrandr2"
     )
-    local _any_missing=0 e
-    for e in "${_variants[@]}"; do
-        IFS='|' read -ra alts <<< "$e"
-        local installed=false v
-        for v in "${alts[@]}"; do
-            if apt_pkg_installed "$v"; then installed=true; break; fi
-        done
-        if [[ "$installed" == "true" ]]; then continue; fi
-        local avail=""
-        for v in "${alts[@]}"; do
-            if apt_pkg_available "$v"; then avail="$v"; break; fi
-        done
-        if [[ -n "$avail" ]]; then
-            log_miss "Playwright lib: ${alts[0]} ${_DIM}(needs: $avail)${_NC}"
-            record_apt_missing "$avail"
+    local _any_missing=0 pkg
+    for pkg in "${_libs[@]}"; do
+        if apt_pkg_installed "$pkg"; then continue; fi
+        if apt_pkg_available "$pkg"; then
+            log_miss "Playwright lib: ${pkg} ${_DIM}(needs install)${_NC}"
+            record_apt_missing "$pkg"
         else
-            log_miss "Playwright lib: ${alts[0]} ${_DIM}(not available in apt)${_NC}"
+            log_miss "Playwright lib: ${pkg} ${_DIM}(not available in apt)${_NC}"
         fi
         _any_missing=1
     done
