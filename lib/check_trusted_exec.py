@@ -255,6 +255,19 @@ def _applicable_views(rule: Rule, views: list[View]) -> list[View]:
     return views
 
 
+def _rules_for_carrier(policy: Policy, carrier: str | None) -> list[Rule]:
+    return [
+        rule for rule in policy.rules if carrier is None or carrier in rule.carriers
+    ]
+
+
+def _active_views(rules: list[Rule], views: list[View]) -> list[View]:
+    patterns = [rule.regex for rule in rules if rule.regex is not None]
+    if not patterns:
+        return views
+    return [view for view in views if any(p.search(view.text) for p in patterns)]
+
+
 def _matches_in(rule: Rule, views: list[View], locate, rel: str) -> list[Finding]:
     findings: list[Finding] = []
     if rule.regex is None:
@@ -311,11 +324,14 @@ def _carrier_for_path(rel: str, root: Path) -> str | None:
         or suffix in _EXTENSION_CARRIERS
     ):
         return detect_carrier(rel)
+    if "." in name:
+        return None
     try:
-        text = (root / rel).read_text(encoding="utf-8")
+        with (root / rel).open(encoding="utf-8") as handle:
+            first = handle.readline()
     except UnicodeDecodeError:
-        text = None
-    return detect_carrier(rel, text)
+        first = None
+    return detect_carrier(rel, first)
 
 
 def _scan_all(files: list[str], root: Path, policy: Policy, classes) -> list[Finding]:
@@ -335,16 +351,22 @@ def _scan_all(files: list[str], root: Path, policy: Policy, classes) -> list[Fin
     by_path = {str(item["path"]): item for item in scanned}
 
     findings: list[Finding] = []
+    rules_by_carrier: dict[str | None, list[Rule]] = {}
     for rel, carrier in selected:
         item = by_path.get(str(root / rel))
         if item is None:
             continue
         views = [_to_view(view) for view in item["views"]]
         raw = next(view for view in views if view.name == "raw")
+        rules = rules_by_carrier.get(carrier)
+        if rules is None:
+            rules = _rules_for_carrier(policy, carrier)
+            rules_by_carrier[carrier] = rules
+        views = _active_views(rules, views)
+        if not views:
+            continue
         locate = _line_map(raw.text)
-        for rule in policy.rules:
-            if carrier is not None and carrier not in rule.carriers:
-                continue
+        for rule in rules:
             findings.extend(_matches_in(rule, views, locate, rel))
     findings.sort(key=lambda f: (f.path, f.line, f.col, f.rule.id))
     return findings
