@@ -11,7 +11,6 @@ readonly VERIFY_IMMUTABLE="$SOURCE_ROOT/scripts/verify-immutable"
 readonly OLD=/opt/.workspace-ci.old
 readonly CANDIDATE_NAMESPACE="$SOURCE_ROOT/scripts/run-candidate-namespace"
 readonly CANDIDATE_NAMESPACE_ENTRY="$SOURCE_ROOT/scripts/enter-candidate-namespace.sh"
-readonly SSH_SOCK_LIB="$SOURCE_ROOT/scripts/deploy-ssh-sock.sh"
 candidate_uid=0
 
 die() { printf 'deploy-ci: %s\n' "$*" >&2; exit 1; }
@@ -123,20 +122,6 @@ home=$(getent passwd "$owner" | cut -d: -f6)
 owner_env=(/usr/sbin/runuser -u "$owner" -- env HOME="$home")
 owner_git=("${owner_env[@]}" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' git)
 
-# The operator's ssh-agent socket is recovered from the /proc ancestor chain.
-# The walk reads ancestor environments, which hold operator secrets, so it
-# lives in a helper that keeps tracing off and never stores environment text
-# (see scripts/deploy-ssh-sock.sh). Prints the socket, or nothing.
-# shellcheck source=scripts/deploy-ssh-sock.sh
-source "$SSH_SOCK_LIB" || exit 1
-ssh_sock=$(resolve_ssh_sock)
-root_remote_env=(env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*')
-if [[ -n "$ssh_sock" ]]; then
-    # The host ssh config sets IdentitiesOnly yes, which stops ssh offering
-    # agent keys. Allow them for this invocation only.
-    root_remote_env+=(SSH_AUTH_SOCK="$ssh_sock" GIT_SSH_COMMAND='ssh -o IdentitiesOnly=no')
-fi
-
 install -v -d -o root -g root -m 0755 /opt /run/lock
 exec 9>"$LOCK"
 flock -w 120 9 || die "timed out acquiring $LOCK"
@@ -151,15 +136,13 @@ chmod 0600 "$LOCK"
 remove_candidate
 
 [[ $("${owner_git[@]}" -C "$SOURCE_ROOT" rev-parse --abbrev-ref HEAD) == "$BRANCH" ]] || die "source must be on main"
-# Remote verification is read-only and runs as root, exactly as deploy-guard
-# does. An owner-side remote call always fails: the confined Git identity cannot
-# exec the transport helper (execve EPERM against the capability-bearing guard
-# from an empty bounding set). A fetch is worse than a remote call: it must also
-# write FETCH_HEAD and the remote-tracking reflog, which the ownership split
-# assigns to the Git identity, and root cannot O_CREAT those either while .git is
-# sticky and group-writable under fs.protected_regular=2. ls-remote writes
-# nothing, so it verifies the live upstream tip without touching git state.
-origin_head=$("${root_remote_env[@]}" git -C "$SOURCE_ROOT" ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')
+# Remote verification is read-only and runs as the checkout owner. The guarded
+# owner Git transport already carries the provisioned SSH credential, while a
+# root-side call depends on an operator agent that may not exist. A fetch would
+# write FETCH_HEAD and the remote-tracking reflog, so the check stays read-only:
+# ls-remote writes nothing and verifies the live upstream tip without touching
+# git state.
+origin_head=$("${owner_git[@]}" -C "$SOURCE_ROOT" ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')
 [[ -n "$origin_head" ]] || die "cannot resolve refs/heads/$BRANCH on origin"
 local_upstream=$("${owner_git[@]}" -C "$SOURCE_ROOT" rev-parse "origin/$BRANCH")
 [[ "$local_upstream" == "$origin_head" ]] \

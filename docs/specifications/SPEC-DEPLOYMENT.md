@@ -52,26 +52,15 @@ behind, or divergent. Dirty and untracked worktree content is ignored because th
 candidate is cloned from the reviewed upstream identity and detached at the
 resolved commit.
 
-The remote check is read-only and runs as root, the same pattern `deploy-guard`
-uses. A fetch is excluded, for two independent reasons:
-
-- The confined Git identity cannot exec the transport helper. `execve` of the
-  capability-bearing guard from an empty capability bounding set is refused
-  (EPERM), so an owner-side remote call always fails.
-- A fetch must write `FETCH_HEAD` and the remote-tracking reflog. The ownership
-  split assigns those to the Git identity, and root cannot `O_CREAT` them either:
-  `.git` is sticky and group-writable (the group bits are the ACL mask), so with
-  `fs.protected_regular=2` the kernel refuses `O_CREAT` on an existing file whose
-  owner differs from both the directory owner and the caller.
+The remote check is read-only and runs as the checkout owner through the guarded
+Git identity. The owner transport already carries the provisioned SSH credential,
+so deployment does not depend on an operator agent or on `SSH_AUTH_SOCK` surviving
+`sudo`. A fetch is excluded because it writes `FETCH_HEAD` and the remote-tracking
+reflog.
 
 `ls-remote` writes nothing, so it verifies the reviewed upstream tip without
 touching git state. A stale local `origin/main` is refused with the live tip in
 the message. Every source-binding condition is unchanged.
-
-When `sudo` drops `SSH_AUTH_SOCK`, the root check recovers the operator socket
-from an ancestor environment. If no ancestor carries it, the check uses the
-operator's runtime socket at `/run/user/<uid>/keyring/ssh` or another declared
-user agent path, verified as a socket owned by that user.
 
 The writable worktree supplies the operator entrypoint only. Its files are not
 copied into the candidate.
