@@ -21,13 +21,14 @@ environ_ssh_sock() {
         | awk '!seen && /^SSH_AUTH_SOCK=/ {sub(/^SSH_AUTH_SOCK=/, ""); print; seen = 1}'
 }
 
-# resolve_ssh_sock [PROC_ROOT]
-# Prints the socket, or nothing. PROC_ROOT is an argument, never an environment
-# variable: the caller's environment must not redirect a root /proc walk.
+# resolve_ssh_sock [PROC_ROOT] [RUNTIME_ROOT]
+# Prints the socket, or nothing. PROC_ROOT and RUNTIME_ROOT are arguments, never
+# environment variables: the caller's environment must not redirect a root walk.
 resolve_ssh_sock() {
     local -
     set +x
     local proc_root=${1:-/proc}
+    local runtime_root=${2:-/run/user}
     local sock=${SSH_AUTH_SOCK:-}
     # An explicitly supplied socket wins. Walking ancestors past it could
     # replace a working socket with a stale one and fail the remote.
@@ -55,6 +56,24 @@ resolve_ssh_sock() {
         pid=$next
         hops=$((hops + 1))
     done
+    local uid path path_uid
+    if ! uid=$(getent passwd "$SUDO_USER" | awk -F: '{print $3}'); then
+        uid=""
+    fi
+    if [[ "$uid" =~ ^[0-9]+$ ]]; then
+        for path in \
+            "$runtime_root/$uid/keyring/ssh" \
+            "$runtime_root/$uid/gnupg/S.gpg-agent.ssh" \
+            "$runtime_root/$uid/ssh-agent.socket"; do
+            [[ -S "$path" ]] || continue
+            path_uid=$(stat -c %u "$path")
+            [[ "$path_uid" == "$uid" ]] || continue
+            printf 'deploy-ci: restored SSH_AUTH_SOCK from user socket %s (SUDO_USER=%s)\n' \
+                "$path" "$SUDO_USER" >&2
+            printf '%s\n' "$path"
+            return 0
+        done
+    fi
     printf 'deploy-ci: WARNING: SUDO_USER=%s but no ancestor SSH_AUTH_SOCK; the remote check will fail with publickey\n' \
         "$SUDO_USER" >&2
 }

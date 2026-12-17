@@ -1,4 +1,41 @@
+import os
+import pwd
+import socket
+import subprocess
 from pathlib import Path
+
+
+def test_ssh_socket_uses_operator_runtime_socket(tmp_path: Path) -> None:
+    root = Path(__file__).parents[2]
+    lib = root / "scripts" / "deploy-ssh-sock.sh"
+    uid = os.getuid()
+    runtime = tmp_path / "run"
+    sock_dir = runtime / str(uid) / "keyring"
+    sock_dir.mkdir(parents=True)
+    sock_path = sock_dir / "ssh"
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        server.bind(str(sock_path))
+        script = tmp_path / "resolve.sh"
+        script.write_text(
+            f'source "{lib}"\n'
+            f'resolve_ssh_sock "{tmp_path / "proc"}" "{runtime}"\n',
+            encoding="utf-8",
+        )
+        env = os.environ.copy()
+        env.pop("SSH_AUTH_SOCK", None)
+        env["SUDO_USER"] = pwd.getpwuid(uid).pw_name
+        result = subprocess.run(
+            ["/bin/bash", str(script)],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True,
+        )
+    finally:
+        server.close()
+    assert result.stdout.strip() == str(sock_path)
+    assert "restored SSH_AUTH_SOCK from user socket" in result.stderr
 
 
 def test_cleanup_disables_traps_before_mutating_paths() -> None:

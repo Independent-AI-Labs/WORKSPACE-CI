@@ -68,6 +68,11 @@ uses. A fetch is excluded, for two independent reasons:
 touching git state. A stale local `origin/main` is refused with the live tip in
 the message. Every source-binding condition is unchanged.
 
+When `sudo` drops `SSH_AUTH_SOCK`, the root check recovers the operator socket
+from an ancestor environment. If no ancestor carries it, the check uses the
+operator's runtime socket at `/run/user/<uid>/keyring/ssh` or another declared
+user agent path, verified as a socket owned by that user.
+
 The writable worktree supplies the operator entrypoint only. Its files are not
 copied into the candidate.
 
