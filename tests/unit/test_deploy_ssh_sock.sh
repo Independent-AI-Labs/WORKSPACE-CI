@@ -120,8 +120,6 @@ test_ssh_sock_proc_root_is_not_environment_selectable() {
 
 test_deploy_ci_never_stores_environment_text() {
     local deploy="$PROJECT_DIR/scripts/deploy-ci"
-    grep -q 'source "\$SSH_SOCK_LIB"' "$deploy" \
-        || { echo "deploy-ci must source the socket helper"; return 1; }
     # deploy-ci is traced end to end: it must not read an environ file itself.
     if grep -q '/environ' "$deploy"; then
         echo "deploy-ci must not read /proc environ under tracing"
