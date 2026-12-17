@@ -77,7 +77,7 @@ def _check_pipe_tee_without_pipestatus(
     i: int,
 ) -> str | None:
     text = lines[i].text
-    if re.match(r"^\s*#", text):
+    if text.lstrip().startswith("#"):
         return None
     if not _PIPE_TEE_RE.search(text):
         return None

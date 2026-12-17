@@ -237,9 +237,10 @@ def detect_carrier(path: str, text: str | None = None) -> str | None:
 
 def _line_map(text: str):
     offsets = [0]
-    for idx, ch in enumerate(text):
-        if ch == "\n":
-            offsets.append(idx + 1)
+    pos = text.find("\n")
+    while pos != -1:
+        offsets.append(pos + 1)
+        pos = text.find("\n", pos + 1)
 
     def locate(pos: int) -> tuple[int, int]:
         line = bisect.bisect_right(offsets, pos)
@@ -275,7 +276,7 @@ def _to_view(item: inline_scanner.ScanView) -> View:
     return View(
         str(item["name"]),
         str(item["text"]),
-        [int(offset) for offset in item["offsets"]],
+        list(item["offsets"]),
     )
 
 
@@ -301,6 +302,22 @@ def _skip_class(rel: str, classes) -> bool:
     return file_class is not None and file_class.cls in _engine.SKIP_CONTENT_CLASSES
 
 
+def _carrier_for_path(rel: str, root: Path) -> str | None:
+    name = rel.rsplit("/", 1)[-1]
+    suffix = Path(rel).suffix.lower()
+    if (
+        suffix in _MARKDOWN_SUFFIXES
+        or name in _MAKEFILE_NAMES
+        or suffix in _EXTENSION_CARRIERS
+    ):
+        return detect_carrier(rel)
+    try:
+        text = (root / rel).read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        text = None
+    return detect_carrier(rel, text)
+
+
 def _scan_all(files: list[str], root: Path, policy: Policy, classes) -> list[Finding]:
     selected: list[tuple[str, str | None]] = []
     for rel in files:
@@ -308,11 +325,7 @@ def _scan_all(files: list[str], root: Path, policy: Policy, classes) -> list[Fin
             continue
         if _skip_class(rel, classes):
             continue
-        try:
-            text = (root / rel).read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            text = None
-        carrier = detect_carrier(rel, text)
+        carrier = _carrier_for_path(rel, root)
         if carrier == "markdown":
             continue
         selected.append((rel, carrier))

@@ -139,13 +139,16 @@ def _scan_all_guard(
             continue
         if _skip_class(rel, classes):
             continue
-        data = (root / rel).read_bytes()
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            text = None
-        language = detect_language(rel, text) or "text"
-        entries.append({"path": str(root / rel), "language": language})
+        suffix = Path(rel).suffix.lower()
+        language = DEFAULT_LANGUAGES.get(suffix)
+        if language is None:
+            data = (root / rel).read_bytes()
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            language = detect_language(rel, text)
+        entries.append({"path": str(root / rel), "language": language or "text"})
     findings: list[Finding] = []
     for item in inline_scanner.scan(entries):
         rel = Path(str(item["path"])).relative_to(root).as_posix()

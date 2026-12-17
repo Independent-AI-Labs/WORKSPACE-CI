@@ -22,6 +22,8 @@ def is_python_file(path: str) -> bool:
 
 
 PY_EXCEPT_HEADER = re.compile(r"^(?P<indent>\s*)except\b[^:]*:\s*(#.*)?$")
+_INDENT_RE = re.compile(r"^(\s*)")
+_FOLLOW_INDENT_RE = re.compile(r"^(?P<indent>\s+)\S")
 
 _BODY_RE = re.compile(
     r"^(?P<indent>\s+)(pass|continue|return(\s+None)?|\.\.\.)\s*(#.*)?$"
@@ -55,12 +57,14 @@ def _resolve_body_line(
     nxt = lines.get(lineno + 1)
     if nxt is None:
         return None
-    next_indent = len(re.match(r"^(\s*)", nxt.text).group(1))
-    if re.match(r"^\s*#", nxt.text):
+    m = _INDENT_RE.match(nxt.text)
+    next_indent = len(m.group(1)) if m else 0
+    if nxt.text.lstrip().startswith("#"):
         nxt2 = lines.get(lineno + 2)
         if nxt2 is None:
             return None
-        next_indent2 = len(re.match(r"^(\s*)", nxt2.text).group(1))
+        m2 = _INDENT_RE.match(nxt2.text)
+        next_indent2 = len(m2.group(1)) if m2 else 0
         if next_indent2 <= header_indent:
             return None
         nxt = nxt2
@@ -78,8 +82,10 @@ def _is_follow_up_blocked(
     follow = lines.get(lineno + 2)
     if follow is None:
         return False
-    fm = re.match(r"^(?P<indent>\s+)\S", follow.text)
-    return bool(fm) and len(fm.group("indent")) >= body_indent
+    fm = _FOLLOW_INDENT_RE.match(follow.text)
+    if fm is None:
+        return False
+    return len(fm.group("indent")) >= body_indent
 
 
 def _check_except_empty_body(

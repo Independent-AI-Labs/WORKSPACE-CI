@@ -83,10 +83,18 @@ def _check_project_exceptions(
     exc_path: Path,
     repo_root: Path,
     violations: list[str],
+    tracked_cache: dict[Path, set[str]] | None = None,
 ) -> None:
     if not exc_path.is_file():
         return
-    tracked = _tracked_files(repo_root)
+    if tracked_cache is None:
+        tracked = _tracked_files(repo_root)
+    else:
+        cached = tracked_cache.get(repo_root)
+        if cached is None:
+            cached = _tracked_files(repo_root)
+            tracked_cache[repo_root] = cached
+        tracked = cached
     try:
         raw = yaml.safe_load(exc_path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
@@ -107,11 +115,21 @@ def _check_project_exceptions(
 
 
 def _check_classifications(
-    manifest_path: Path, repo_root: Path, violations: list[str]
+    manifest_path: Path,
+    repo_root: Path,
+    violations: list[str],
+    tracked_cache: dict[Path, set[str]] | None = None,
 ) -> None:
     if not manifest_path.is_file():
         return
-    tracked = _tracked_files(repo_root)
+    if tracked_cache is None:
+        tracked = _tracked_files(repo_root)
+    else:
+        cached = tracked_cache.get(repo_root)
+        if cached is None:
+            cached = _tracked_files(repo_root)
+            tracked_cache[repo_root] = cached
+        tracked = cached
     try:
         raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
@@ -130,18 +148,18 @@ def _check_classifications(
             "validated_by"
         ):
             violations.append(f"{where}: generated/lock entries require validated_by")
-        matches = [t for t in tracked if t == fpath]
-        if len(matches) != 1:
+        match_count = 1 if fpath in tracked else 0
+        if match_count != 1:
             violations.append(
                 f"{where}: entry must name exactly one tracked file "
-                f"(matches {len(matches)}): {fpath}"
+                f"(matches {match_count}): {fpath}"
             )
 
 
 def main() -> int:
     violations: list[str] = []
+    tracked_cache: dict[Path, set[str]] = {}
     config_dir = Path(os.environ.get("CI_CONFIG_DIR", "config"))
-    repo_root = config_dir.parent
 
     try:
         policy = model.load_universal(config_dir)
@@ -160,6 +178,7 @@ def main() -> int:
         config_dir / "banned_words_exceptions_v5.yaml",
         config_dir.parent,
         violations,
+        tracked_cache,
     )
     scan_root = os.environ.get("CI_SCAN_ROOT", "").strip()
     if scan_root and Path(scan_root) != config_dir.parent:
@@ -168,7 +187,9 @@ def main() -> int:
             model.load_project_exceptions(policy, consumer_exc, "consumer")
         except model.PolicyError as exc:
             violations.append(str(exc))
-        _check_project_exceptions(consumer_exc, Path(scan_root), violations)
+        _check_project_exceptions(
+            consumer_exc, Path(scan_root), violations, tracked_cache
+        )
 
     _check_classifications(
         (Path(scan_root) if scan_root else config_dir.parent)
@@ -176,6 +197,7 @@ def main() -> int:
         / "file_classifications.yaml",
         Path(scan_root) if scan_root else config_dir.parent,
         violations,
+        tracked_cache,
     )
 
     if violations:

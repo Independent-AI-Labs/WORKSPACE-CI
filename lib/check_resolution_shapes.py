@@ -91,6 +91,23 @@ def _is_shell(path: str, first_line: str) -> bool:
     return False
 
 
+def _is_candidate(root: Path, rel: str) -> bool:
+    path = Path(rel)
+    if path.name in _MAKE_NAMES:
+        return False
+    suffix = path.suffix
+    if suffix in _SHELL_SUFFIXES:
+        return True
+    if suffix != "":
+        return False
+    try:
+        text = (root / rel).read_text(encoding="utf-8", errors="strict")
+    except (UnicodeDecodeError, OSError):
+        return False
+    lines = text.splitlines()
+    return bool(lines) and _is_shell(rel, lines[0])
+
+
 def _scan_file(root: Path, rel: str) -> list[str]:
     violations: list[str] = []
     try:
@@ -229,6 +246,8 @@ def main() -> int:
     root = Path(_git(["rev-parse", "--show-toplevel"]).strip())
     all_violations: list[str] = []
     for rel in _tracked_files(root):
+        if not _is_candidate(root, rel):
+            continue
         all_violations.extend(_scan_file(root, rel))
     if all_violations:
         print("RESOLUTION-SHAPE VIOLATIONS:", file=sys.stderr)

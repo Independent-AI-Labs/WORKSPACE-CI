@@ -45,6 +45,13 @@ from ci.git_channel import LS_FILES_FLAGS, git_pass_fds
 from ci.paths import resolve_config_path, validate_exemption_file
 
 
+class MarkdownExceptionEntry(TypedDict, total=False):
+    """Exception entry for markdown docs findings."""
+
+    file: str
+    line: int
+
+
 class MarkdownDocsConfig(BaseModel):
     """Typed view of `<CI_CONFIG_DIR>/markdown_docs.yaml`."""
 
@@ -53,13 +60,6 @@ class MarkdownDocsConfig(BaseModel):
     check_remote: bool = False
     timeout: float = 5.0
     exceptions: list[MarkdownExceptionEntry] = Field(default_factory=list)
-
-
-class MarkdownExceptionEntry(TypedDict, total=False):
-    """Exception entry for markdown docs findings."""
-
-    file: str
-    line: int
 
 
 # ANSI colour codes

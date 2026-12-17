@@ -18,6 +18,7 @@ Normalization stages (mutation-test order):
 
 from __future__ import annotations
 
+import functools
 import re
 import typing
 import unicodedata
@@ -79,15 +80,19 @@ _ESCAPE_COMBINED = re.compile(
 )
 
 
+_BIDI_RE = re.compile(f"[{re.escape(''.join(sorted(BIDI_CONTROLS)))}]")
+
+
 class BidiError(ValueError):
     """Bidirectional control characters are rejected in text (11.4)."""
 
 
 def check_bidi(text: str) -> None:
-    for ch in text:
-        if ch in BIDI_CONTROLS:
-            _msg = f"bidirectional control character U+{ord(ch):04X} present"
-            raise BidiError(_msg)
+    match = _BIDI_RE.search(text)
+    if match is not None:
+        ch = match.group(0)
+        _msg = f"bidirectional control character U+{ord(ch):04X} present"
+        raise BidiError(_msg)
 
 
 def view_camelsplit(text: str) -> tuple[str, list[int]]:
@@ -419,17 +424,20 @@ PATH_STAGES: tuple[str, ...] = (
 def compose(text: str, stages: tuple[str, ...]) -> tuple[str, list[int]]:
     """Apply stages in order, composing offset maps (view pos -> original)."""
     current = text
-    index = list(range(len(text)))
+    index: list[int] | None = None
     for stage in stages:
         fn = _STAGES.get(stage)
         if fn is None:
             msg = f"unknown normalization stage: {stage}"
             raise ValueError(msg)
         current, idx = fn(current)
-        index = [index[i] for i in idx]
+        index = idx if index is None else [index[i] for i in idx]
+    if index is None:
+        return current, list(range(len(current)))
     return current, index
 
 
+@functools.cache
 def token_boundary_regex(token: str, versioned: bool) -> re.Pattern[str]:
     """Boundary-aware token regex over the folded view (section 5).
 
@@ -442,6 +450,7 @@ def token_boundary_regex(token: str, versioned: bool) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9]){body}(?![a-z0-9])")
 
 
+@functools.cache
 def family_boundary_regex(token: str, family: str) -> re.Pattern[str]:
     """Declared morphological family (section 7): bounded generated
     suffix alternation with the shared boundary discipline. Unknown

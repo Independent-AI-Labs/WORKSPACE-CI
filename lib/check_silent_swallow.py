@@ -139,7 +139,7 @@ def _check_inline(
 
         patterns = inline_by_lang.get(lang)
         if patterns:
-            if lang == "python" and re.match(r"^\s*#", text):
+            if lang == "python" and text.lstrip().startswith("#"):
                 return None
             v = _match_inline(a, text, patterns)
             if v is not None:

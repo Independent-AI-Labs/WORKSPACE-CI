@@ -12,6 +12,7 @@ Contract highlights (REQ-BANNED-PATTERN-MATCHING):
 from __future__ import annotations
 
 import bisect
+import functools
 import re
 import time
 from collections.abc import Iterator
@@ -50,14 +51,24 @@ class BudgetError(Exception):
     """A resource budget was exceeded (fail closed with rule context)."""
 
 
+_WORD_PATTERN_RE = re.compile(r"^(?:\\b)?([A-Za-z0-9][A-Za-z0-9_-]*)(?:\\b)?$")
+
+
+@functools.cache
+def _literal_hint(pattern: str) -> str | None:
+    match = _WORD_PATTERN_RE.fullmatch(pattern)
+    return match.group(1) if match else None
+
+
 class LineMap:
     """Offset → (line, column) mapping built once per file."""
 
     def __init__(self, text: str) -> None:
         self._offsets = [0]
-        for idx, ch in enumerate(text):
-            if ch == "\n":
-                self._offsets.append(idx + 1)
+        pos = text.find("\n")
+        while pos != -1:
+            self._offsets.append(pos + 1)
+            pos = text.find("\n", pos + 1)
 
     def locate(self, offset: int) -> tuple[int, int]:
         line = bisect.bisect_right(self._offsets, offset)
@@ -119,7 +130,7 @@ class _ViewCache:
 
 def _collect(
     matches: Iterator[re.Match[str]],
-    index: list[int],
+    index: list[int] | None,
     linemap: LineMap,
     rel_path: str,
     rule: Rule,
@@ -129,7 +140,8 @@ def _collect(
         if count > MAX_FINDINGS_PER_RULE:
             _msg = f"rule {rule.id}: exceeded {MAX_FINDINGS_PER_RULE} findings (budget)"
             raise BudgetError(_msg)
-        orig = index[match.start()] if match.start() < len(index) else 0
+        start = match.start()
+        orig = start if index is None else (index[start] if start < len(index) else 0)
         line, col = linemap.locate(orig)
         out.append(Finding(rel_path, line, col, rule, match.group(0)))
     return out
@@ -154,7 +166,7 @@ def _skipped(
 
 def _prepared(
     rule: Rule, views: _ViewCache, text: str
-) -> tuple[str, list[int], re.Pattern[str]]:
+) -> tuple[str, list[int] | None, re.Pattern[str]]:
     """View + index + regex for one rule (raw rules use the identity view)."""
     if rule.mode == "normalized-token":
         stages = (
@@ -179,7 +191,7 @@ def _prepared(
         )
         return view, index, regex
     assert rule.regex is not None
-    return text, list(range(len(text))), rule.regex
+    return text, None, rule.regex
 
 
 def scan_file(
@@ -222,7 +234,11 @@ def scan_file(
         if _skipped(rule, rel_path, exempt, classes):
             continue
         view, index, regex = _prepared(rule, views, text)
-        findings.extend(_collect(regex.finditer(view), index, linemap, rel_path, rule))
+        literal = _literal_hint(rule.pattern) if rule.case == "sensitive" else None
+        if literal is None or literal in view:
+            findings.extend(
+                _collect(regex.finditer(view), index, linemap, rel_path, rule)
+            )
         if time.monotonic() - started > MAX_SECONDS_PER_FILE:
             _msg = (
                 f"rule {rule.id} on {rel_path}: "

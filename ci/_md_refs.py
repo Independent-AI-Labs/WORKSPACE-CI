@@ -16,6 +16,8 @@ from markdown_it.token import Token
 
 from ci._md_slug import slugify
 
+_MD = MarkdownIt("commonmark")
+
 
 class Reference(NamedTuple):
     """A single link/image target inside a markdown document."""
@@ -60,8 +62,7 @@ def _walk_inline(tokens: Iterable[Token], line: int) -> Iterable[tuple[str, str,
 
 def parse_doc(path: Path, text: str) -> ParsedDoc:
     """Parse a markdown doc; return its refs + heading slug map."""
-    md = MarkdownIt("commonmark")
-    tokens = md.parse(text)
+    tokens = _MD.parse(text)
     refs: list[Reference] = []
     headings: dict[str, str] = {}
 
