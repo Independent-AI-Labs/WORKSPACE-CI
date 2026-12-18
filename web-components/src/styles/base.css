@@ -17,3 +17,15 @@
 @import './_toggle.css';
 @import './_wiki-card.css';
 @import './_wiki-loading-states.css';
+@import './_motion.css';
+
+button:not(:disabled),
+summary,
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+}

@@ -24,9 +24,16 @@
     "react": ">=19.0.0 <20.0.0",
     "react-dom": ">=19.0.0 <20.0.0"
   },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "clsx": "2.1.1",
+    "date-fns": "4.1.0",
     "isomorphic-dompurify": "2.36.0",
+    "react-day-picker": "9.14.0",
     "marked": "17.0.6",
     "mermaid": "11.16.1",
     "shiki": "4.3.1",
