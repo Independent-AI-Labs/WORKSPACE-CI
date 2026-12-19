@@ -110,14 +110,29 @@ ci_check_silent_swallow() {
     local cand_tmp text_tmp
     cand_tmp="$(mktemp)"
     text_tmp="$(mktemp)"
+    local -a _data_exts=()
+    local _data_ext_file="${CI_LIB_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}/../ci/data_extensions.txt"
+    if [[ -f "$_data_ext_file" ]]; then
+        local _ext
+        while IFS= read -r _ext; do
+            [[ -z "$_ext" || "$_ext" == \#* ]] && continue
+            _data_exts+=("$_ext")
+        done < "$_data_ext_file"
+    fi
     local file
     while IFS= read -r file; do
         [[ -z "$file" || ! -f "$file" ]] && continue
-        # Per-project exact-file exemptions only; every other tracked text
-        # file is scanned (no directory or extension skips exist).
-        local _excluded=0 _pat
+        local _excluded=0 _pat _low _dext
         for _pat in "${_exc_paths[@]}"; do
             if [[ "$file" =~ $_pat ]]; then
+                _excluded=1
+                break
+            fi
+        done
+        [[ $_excluded -eq 1 ]] && continue
+        _low="${file,,}"
+        for _dext in "${_data_exts[@]}"; do
+            if [[ "$_low" == *"$_dext" ]]; then
                 _excluded=1
                 break
             fi

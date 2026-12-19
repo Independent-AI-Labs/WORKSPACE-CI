@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
+        except engine.BudgetError as exc:
+            print(f"{rel}: resource budget exceeded: {exc}", file=sys.stderr)
+            print("banned-words: fail closed on budget exceeded", file=sys.stderr)
+            return 1
 
     for f in findings:
         _report(f)

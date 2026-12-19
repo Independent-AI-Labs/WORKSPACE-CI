@@ -29,6 +29,7 @@ import yaml
 from ci import inline_scanner
 from ci.banned_scan import classify, discover
 from ci.banned_scan import engine as _engine
+from ci.data_extensions import is_data_file
 
 SUPPORTED_CARRIERS: tuple[str, ...] = (
     "shell",
@@ -340,6 +341,8 @@ def _scan_all(files: list[str], root: Path, policy: Policy, classes) -> list[Fin
         if rel in SELF_SKIP or not (root / rel).is_file():
             continue
         if _skip_class(rel, classes):
+            continue
+        if is_data_file(rel, root):
             continue
         carrier = _carrier_for_path(rel, root)
         if carrier == "markdown":

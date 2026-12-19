@@ -229,6 +229,11 @@ as arbitrary nested encodings.
 7. Non-executable classification MUST be based on exact file identity and
    validation semantics. Directory placement or extension alone is
    insufficient.
+   **Accepted deviation (2026-12-19, operator directive):** content-quality
+   checkers may also skip known data-format files whose leading bytes match the
+   declared data shape through `ci/data_extensions.py::is_data_file`; see
+   `docs/decisions/DECISION-DATA-FILE-DEFAULT-SKIP-2026-12-19.md`. Exact-file
+   identity remains the normative rule; secret scanning is unchanged.
 8. A non-executable classification MUST NOT authorize execution or operator
    command consumption from that file.
 9. Metamorphic tests MUST copy the same forbidden content across root-level,

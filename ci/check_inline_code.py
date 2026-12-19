@@ -21,6 +21,7 @@ import yaml
 from ci import inline_scanner
 from ci.banned_scan import classify, discover
 from ci.banned_scan import engine as _engine
+from ci.data_extensions import is_data_file
 
 DEFAULT_LANGUAGES: dict[str, str] = {
     ".md": "markdown",
@@ -138,6 +139,8 @@ def _scan_all_guard(
         if rel in SELF_SKIP or not (root / rel).is_file():
             continue
         if _skip_class(rel, classes):
+            continue
+        if is_data_file(rel, root):
             continue
         suffix = Path(rel).suffix.lower()
         language = DEFAULT_LANGUAGES.get(suffix)

@@ -384,3 +384,5 @@ def test_scanner_fixture_mutation_control(tmp_path: Path):
     loaded = classify.load(tmp_path)
     assert len(engine.scan_file("plain_logic.sh", tmp_path, policy, {}, loaded)) == 1
     assert engine.scan_file("fixture_data.txt", tmp_path, policy, {}, loaded) == []
+
+

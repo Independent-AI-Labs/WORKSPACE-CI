@@ -18,6 +18,8 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+from ci.data_extensions import is_data_file
+
 from . import classify, normalize
 from .model import ExceptionEntry, Policy, Rule
 
@@ -194,6 +196,12 @@ def _prepared(
     return text, None, rule.regex
 
 
+def _skip_content(rel_path: str, root: Path, fc: classify.FileClass | None) -> bool:
+    return (fc is not None and fc.cls in SKIP_CONTENT_CLASSES) or is_data_file(
+        rel_path, root
+    )
+
+
 def scan_file(
     rel_path: str,
     root: Path,
@@ -217,7 +225,7 @@ def scan_file(
         if rule.regex and (rule.regex.search(basename) or rule.regex.search(rel_path)):
             findings.append(Finding(rel_path, 0, 0, rule, basename))
 
-    if fc is not None and fc.cls in SKIP_CONTENT_CLASSES:
+    if _skip_content(rel_path, root, fc):
         return findings
 
     target = root / rel_path
